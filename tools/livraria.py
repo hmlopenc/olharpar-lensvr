@@ -117,3 +117,16 @@ class Preparo:
         a = cv2.remap(self.mascara, uv[..., 0], uv[..., 1], cv2.INTER_LINEAR)[..., None]
         q[y0:y1, x0:x1] = (q[y0:y1, x0:x1] * (1 - a) + t * a).astype(np.uint8)
         return q
+
+    def perto(self, i, v, vergencia):
+        """O aparelho inteiro na mesma distância (o modelo de profundidade o inclina e deixa o topo macio)."""
+        esc = v.shape[1] / W
+        c = self.cantos[i]
+        c = c.mean(0) + (c - c.mean(0)) * (1.06, 1.03)                            # inclui a borda do aparelho
+        borda = np.concatenate([np.linspace(c[k], c[(k + 1) % 4], 20) for k in range(4)])
+        x, y = borda[:, 0] + 0.5 - N / 2, N / 2 - borda[:, 1] - 0.5
+        d = C * F + x[:, None] * R + y[:, None] * U
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        lon, lat = np.degrees(np.arctan2(d[:, 2], d[:, 0])), np.degrees(np.arcsin(d[:, 1]))
+        cv2.fillPoly(v, [np.int32(np.stack([lon * PX + W / 2, H / 2 - lat * PX], 1) * esc)], float(vergencia))
+        return v

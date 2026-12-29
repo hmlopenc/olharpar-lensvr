@@ -4,32 +4,31 @@ import { montar, LENTES } from '../sequencia.js';
 
 const nomes = caps => caps.map(c => `${c.cena} · ${c.nome}`);
 
-test('a catarata abre cada cena, mesmo sem lente marcada', () => {
-  assert.deepEqual(nomes(montar([])), ['De dia · Com catarata', 'À noite · Com catarata']);
+test('a catarata abre a cena, mesmo sem lente marcada', () => {
+  assert.deepEqual(nomes(montar([])), ['Na livraria · Com catarata']);
 });
 
-test('dia antes da noite, na ordem da spec, só com as lentes marcadas', () => {
+test('na ordem da spec, só com as lentes marcadas', () => {
   const caps = nomes(montar(['multifocal', 'monofocal']));  // a ordem da marcação não importa
   assert.deepEqual(caps, [
-    'De dia · Com catarata', 'De dia · Lente monofocal', 'De dia · Lente multifocal',
-    'À noite · Com catarata', 'À noite · Lente monofocal', 'À noite · Lente multifocal',
+    'Na livraria · Com catarata', 'Na livraria · Lente monofocal', 'Na livraria · Lente multifocal',
   ]);
 });
 
 test('tórica em dois tempos e monovisão com OD longe e OE perto', () => {
-  const caps = montar(['torica', 'monovisao']).filter(c => c.cena === 'À noite');
+  const caps = montar(['torica', 'monovisao']);
   assert.deepEqual(caps.map(c => [c.nome, c.od, c.oe]), [
-    ['Com catarata', 'media/noite-catarata.jpg', 'media/noite-catarata.jpg'],
-    ['Astigmatismo sem correção', 'media/noite-astig.jpg', 'media/noite-astig.jpg'],
-    ['Lente tórica', 'media/noite-monofocal.jpg', 'media/noite-monofocal.jpg'],
-    ['Monovisão', 'media/noite-monofocal.jpg', 'media/noite-perto.jpg'],
+    ['Com catarata', 'media/livraria-catarata.mp4', 'media/livraria-catarata.mp4'],
+    ['Astigmatismo sem correção', 'media/livraria-astig.mp4', 'media/livraria-astig.mp4'],
+    ['Lente tórica', 'media/livraria-monofocal.mp4', 'media/livraria-monofocal.mp4'],
+    ['Monovisão', 'media/livraria-monofocal.mp4', 'media/livraria-perto.mp4'],
   ]);
 });
 
-test('todas as lentes marcadas: 14 capítulos, todos com imagem que o bake gera', async () => {
+test('todas as lentes marcadas: 7 capítulos, todos com o vídeo em media/', async () => {
   const { readdirSync } = await import('node:fs');
   const geradas = new Set(readdirSync(new URL('../media/', import.meta.url)).map(f => `media/${f}`));
   const caps = montar(Object.keys(LENTES));
-  assert.equal(caps.length, 14);
+  assert.equal(caps.length, 7);
   for (const c of caps) assert.ok(geradas.has(c.od) && geradas.has(c.oe), `${c.od} / ${c.oe}`);
 });

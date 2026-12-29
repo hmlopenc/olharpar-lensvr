@@ -8,7 +8,8 @@ O paciente de catarata precisa escolher entre lentes (monofocal, EDOF, multifoca
 
 Um simulador em óculos VR de encaixar celular. O paciente olha ao redor de uma cena real de ~220° e vê, capítulo por capítulo, como enxergaria com catarata e depois com cada lente, de dia e à noite. A secretária escolhe as lentes antes de encaixar o celular e a sequência roda sozinha.
 
-- **MVP:** de dia, 10 s de vídeo da Insta360 X6 gravado pelo Dr. Henrique em 01/11/2026 (varanda: livro na mão a ~30 cm, criança na cadeira e mulher a ~1 m, árvores e poste ao longe), com publicação autorizada por ele. À noite, a foto 360° HDR do Poly Haven `vignaioli_night` (CC0), com mesa, cardápio e notebook sintéticos em distâncias exatas. Narração em áudio quando gravada.
+- **Cenário no ar desde 29/12/2026:** a livraria, 10 s da X6 em primeira pessoa (veja "Livraria"). O MVP terá dois cenários, um por vez; os abaixo ficam fora do app por enquanto.
+- **MVP até 28/12/2026:** de dia, 10 s de vídeo da Insta360 X6 gravado pelo Dr. Henrique em 01/11/2026 (varanda: livro na mão a ~30 cm, criança na cadeira e mulher a ~1 m, árvores e poste ao longe), com publicação autorizada por ele. À noite, a foto 360° HDR do Poly Haven `vignaioli_night` (CC0), com mesa, cardápio e notebook sintéticos em distâncias exatas. Narração em áudio quando gravada.
 - **Depois do MVP:** gravações da X6 nas cenas do roteiro (café na calçada de dia, carro parado à noite), ticket 05.
 - **Produto final:** vídeo da X6 no lugar das fotos, com a mesma óptica aplicada quadro a quadro.
 
@@ -81,9 +82,20 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 - Ordem fixa (mantida em 23/10/2026): catarata, monofocal, EDOF, multifocal, tórica (dois tempos: sem correção e corrigida), monovisão.
 - 15 s por capítulo de foto; o de vídeo dura o vídeo (10 s). O parâmetro `?s=` na URL encurta todos para testar. Quando houver narração, o capítulo dura o áudio. Nome do capítulo nos primeiros segundos.
 - Tela inicial (04/11/2026), vista sem o óculos: a funcionária marca as lentes indicadas (catarata sempre incluída, todas marcadas por padrão, sem escolha de cena) e testa o controle, que aparece ao vivo (botão apertado ou solto, direção do joystick). Entrar no VR pede um toque em Iniciar, porque o Chrome exige um toque.
-- Controle do óculos: SC-B03 no modo GAME, lido pela Gamepad API do navegador (ele não tem modo mouse). Com controle, o VR abre na tela de preparo, presa à cabeça: o paciente encaixa o óculos, gira o ajuste dos olhos até ver uma imagem só e o de foco até as letras menores ficarem nítidas, e começa com qualquer botão. No fim da sequência, o preparo volta (o paciente pode ver de novo); para o próximo paciente, sai-se do VR pelo X ou pelo voltar do Android. Durante a sequência, os botões não fazem nada.
+- Controle do óculos: SC-B03 no modo GAME, lido pela Gamepad API do navegador (ele não tem modo mouse). Com controle, o VR abre na tela de preparo, presa à cabeça: o paciente encaixa o óculos, gira o ajuste dos olhos até ver uma imagem só e o de foco até as letras menores ficarem nítidas, e começa com qualquer botão. Para o próximo paciente, sai-se do VR pelo X ou pelo voltar do Android. (Depois do preparo vem o menu, descrito acima.)
 - Sem controle: contagem de 5 s e começa sozinho; no fim volta à tela inicial.
 - Sem tablet.
+
+**Livraria (29/12/2026)**
+- Origem: `VID_20261218_190836_00_001.insv` (96 s), trecho de 1:20 a 1:30, lente da mesa (fluxo 0). Papéis dados pelo Henrique: fundo = longe, computador = intermediário, celular = perto.
+- Vergências: estantes do fundo 0,05 D; computador 1,5 D (o intermediário da tabela; pela imagem, ~60 cm); celular 2,5 D (o perto do app; pela imagem, ~25 cm). Faixas de óptica em 0; 0,75; 1,5; 2,5 D.
+- A tela do celular saiu fora do foco da câmera na gravação inteira: foi trocada por um texto nítido, em letras decrescentes, que acompanha a mão (ok do Henrique em 29/12/2026). O rosto da pessoa sentada ao fundo é desfocado, porque o site é público.
+- O que cada lente mostra (ok do Henrique em 29/12/2026): monofocal e tórica, só o fundo nítido; EDOF, fundo e computador nítidos e celular macio; multifocal, tudo nítido; astigmatismo, tudo borrado, o fundo menos; olho de perto da monovisão, celular nítido, computador macio e fundo borrado.
+
+**Menu pelo controle (29/12/2026)**
+- Preparo → botão → menu, com "Ver todas em sequência", cada lente marcada e "Ajustar o óculos". O joystick anda, o botão escolhe.
+- Vendo uma lente: ela fica até o próximo comando; o joystick passa para a anterior ou a próxima, e o botão abre o menu com a cena atrás. No fim da sequência, volta o menu.
+- Cima e esquerda = anterior; baixo e direita = próxima, para valer com o controle em pé ou deitado. Sem controle, a sequência roda sozinha, como antes.
 
 **Vídeo (`tools/video.py`)**
 - Origem: o `.insv` da X6 traz as duas lentes em fluxos separados (3840 × 3840, HEVC 10 bits, 29,97 fps). Usa-se só a lente da frente (fluxo 0), sem costura: ela cobre ~194° no quadro. Projeção equidistante calibrada pela sobreposição com a lente de trás: 19,75 px/grau, centro (1919; 1920).

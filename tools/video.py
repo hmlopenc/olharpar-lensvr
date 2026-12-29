@@ -1,7 +1,7 @@
 """Gera um vídeo por lente a partir de um trecho da Insta360 X6 (só a lente da frente, sem costura).
 
 Uso: python3 tools/video.py <trecho.mp4> <início_s> [duração_s=10] [folha.jpg]
-Grava media/dia-{lente}.mp4 (190° × 180°, 3800 × 3600, HEVC) e a folha de contato do quadro do meio.
+Grava media/livraria-{lente}.mp4 (190° × 180°, 3800 × 3600, HEVC) e a folha de contato do quadro do meio.
 
 A distância de cada pixel vem do Depth Anything V2 (ONNX, CPU), quadro a quadro. O modelo dá a profundidade
 relativa; as três referências medidas na gravação a convertem em vergência (dioptrias), e uma mediana no
@@ -168,7 +168,7 @@ if __name__ == "__main__":
     preparados = lambda: (preparo(i, q) for i, q in enumerate(quadros(trecho, inicio, n)))
     vs = np.stack([vergencia(sessao, q) for q in preparados()])   # 1ª passada: profundidade
     n = len(vs)
-    vs = np.stack([np.median(vs[max(0, i - 2):i + 3], 0) for i in range(n)])     # mediana de 5 quadros no tempo
+    vs = np.stack([preparo.perto(i, np.median(vs[max(0, i - 2):i + 3], 0), FAIXAS[-1]) for i in range(n)])  # mediana de 5 quadros no tempo
     print(f"profundidade de {n} quadros em {time.time() - t0:.0f} s", flush=True)
     del sessao
     pasta = tempfile.mkdtemp(prefix="lensvr-")
@@ -193,7 +193,7 @@ if __name__ == "__main__":
     for nm in nomes:                                                              # compressão final, uma lente por vez
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(pasta, f"{nm}.mkv"), "-c:v", "libx265",
                         "-preset", "fast", "-crf", "24", "-tag:v", "hvc1", "-x265-params", "log-level=error",
-                        "-movflags", "+faststart", os.path.join(bake.RAIZ, "media", f"dia-{nm}.mp4")], check=True)
+                        "-movflags", "+faststart", os.path.join(bake.RAIZ, "media", f"livraria-{nm}.mp4")], check=True)
     shutil.rmtree(pasta)
     bake.folha_de_contato({"vídeo": meio}, folha)
     print(f"pronto em {time.time() - t0:.0f} s; folha de contato: {folha}")

@@ -10,8 +10,9 @@ export const LENTES = {
   monovisao: [['Monovisão', 'monofocal', 'perto']],  // OD para longe, OE para perto
 };
 
-const CENAS = { dia: 'De dia', noite: 'À noite' };
-const FORMATO = { dia: 'mp4', noite: 'jpg' };  // de dia, o trecho de 10 s da X6; à noite, a foto HDR do Poly Haven
+// Um cenário por vez (29/12/2026): a livraria. Os antigos (dia, em mp4, e noite, em jpg) seguem em media/, fora do app.
+const CENAS = { livraria: 'Na livraria' };
+const FORMATO = { livraria: 'mp4' };
 
 export function montar(marcadas) {
   const caps = [];

@@ -9,21 +9,24 @@ O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-l
 
 ## Estrutura
 - `index.html`: o app inteiro (three.js 0.186.1 pelo CDN jsDelivr; WebXR nativo do Chrome, com o Cardboard).
-- `sequencia.js`: monta os capítulos (de dia em vídeo, à noite em foto). `node --test` o testa.
+- `sequencia.js`: monta os capítulos do cenário no ar (a livraria). `node --test` o testa.
 - `tools/lentes.py`: tabela óptica das lentes, aprovada pelo Henrique. Mudar a tabela é decisão dele.
 - `tools/bake.py [folha.jpg]`: fotos da noite e folha de contato, em ~1 min. Na primeira vez, baixa o HDR de dl.polyhaven.org.
-- `tools/video.py <trecho.mp4> 1.0 10 [folha.jpg]`: vídeos do dia e folha de contato, em ~1h30. Na primeira vez, baixa o modelo de profundidade de huggingface.co. O vídeo de origem não está no repositório (veja `HANDOFF.md`, "Caminhos").
-- `media/`: o que o site serve: `dia-*.mp4` (HEVC 3800 × 3600, tag `hvc1`) e `noite-*.jpg`.
+- `tools/video.py <trecho.mp4> 2.0 10 [folha.jpg]`: vídeos da livraria e folha de contato, em ~1h.
+- `tools/livraria.py`: o que é próprio desse cenário antes da óptica: troca a tela do celular (rastreio da mão) e desfoca o rosto da pessoa ao fundo. O `video.py` o chama. Na primeira vez, baixa o modelo de profundidade de huggingface.co. O vídeo de origem não está no repositório (veja `HANDOFF.md`, "Caminhos").
+- `media/`: `livraria-*.mp4` (HEVC 3800 × 3600, tag `hvc1`) é o que o app usa. `dia-*.mp4` e `noite-*.jpg` são dos cenários antigos, fora do app desde 29/12/2026.
 - `tests/smoke.py`: teste de fumaça da página (Playwright e Chromium headless).
 
 ## Verificar antes de dizer "pronto"
 - `node --test`.
-- Numa pasta fora do repositório, `npm pack three@0.186.1 && tar xzf three-0.186.1.tgz`; depois, no repositório, `THREE_DIR=<essa pasta>/package/build python3 tests/smoke.py <pasta de saída>`. O CDN fica fora do alcance da nuvem, então o smoke serve o three.js local.
+- Numa pasta fora do repositório, `npm pack three@0.186.1 && tar xzf three-0.186.1.tgz`; depois, no repositório, `THREE_DIR=<essa pasta>/package/build python3 tests/smoke.py <pasta de saída>`. O CDN fica fora do alcance da nuvem, então o smoke serve o three.js local. O Python do sistema não traz o Playwright: use um venv com `playwright==1.63.0` (casa com o Chromium de `/opt/pw-browsers`), numpy e pillow.
 - Se mudou mídia: as verificações embutidas de `bake.py` e `video.py` passam, e a folha de contato foi olhada.
 - Depois do merge: o site serve o arquivo novo (mesmo tamanho; um pedido com `Range` responde 206).
 
 ## Não repetir
 - `video.py` sem multiprocessing: um fork depois das threads do OpenCV trava. Cuidado também com a memória: perto de 6 GB o contêiner mata o processo, por isso o script faz duas passadas de 3 lentes e codifica em dois estágios.
+- Render em paralelo: no contêiner de 16 GB cabem dois processos de óptica (~5 GB cada, com os codificadores); o terceiro é morto por falta de memória.
+- Ao trocar de lente, a malha tem de começar com `visible = false`: é o que faz a cena girar para a frente do paciente na primeira entrada.
 - O SwiftShader não toca vídeo em resolução cheia: o smoke usa cópias de 760 × 720, com o mesmo campo.
 - `pkill` com padrão largo mata o próprio shell: pare só o PID que você iniciou.
 - O proxy do git recusa apagar branch remota: não insista.

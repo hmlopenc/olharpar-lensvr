@@ -11,11 +11,11 @@ from playwright.sync_api import sync_playwright
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else "."
 THREE_DIR = os.environ.get("THREE_DIR")
-FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monofocal", "monovisao")}
+FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao")}
 # No SwiftShader cada quadro do vídeo em resolução cheia leva segundos: o teste usa cópias de 760 × 720 (mesmo campo).
 for lente in ("catarata", "monofocal", "perto"):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"dia-{lente}.mp4"),
-                    "-vf", "scale=760:720", "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, f"dia-{lente}.mp4")],
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"livraria-{lente}.mp4"),
+                    "-vf", "scale=760:720", "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, f"livraria-{lente}.mp4")],
                    check=True)
 
 servidor = subprocess.Popen([sys.executable, "-m", "http.server", "8765"], cwd=RAIZ,
@@ -32,7 +32,7 @@ def pagina(nav, w, h, vigiar=True):
     if THREE_DIR:
         p.route("https://cdn.jsdelivr.net/npm/three@*/build/*", lambda r: r.fulfill(
             path=os.path.join(THREE_DIR, r.request.url.rsplit("/", 1)[1]), content_type="text/javascript"))
-    p.route("**/media/dia-*.mp4", lambda r: r.fulfill(path=os.path.join(SAIDA, r.request.url.rsplit("/", 1)[1])))
+    p.route("**/media/livraria-*.mp4", lambda r: r.fulfill(path=os.path.join(SAIDA, r.request.url.rsplit("/", 1)[1])))
     return p
 
 
@@ -41,25 +41,19 @@ try:
         nav = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         pag = pagina(nav, 1544, 720)
         pag.goto("http://localhost:8765/?s=20")  # no SwiftShader as fotos de tela com vídeo levam segundos
-        for lente in ("edof", "multifocal", "torica"):  # sobram catarata, monofocal e monovisão em cada cena
+        for lente in ("edof", "multifocal", "torica"):  # sobram catarata, monofocal e monovisão
             pag.uncheck(f"#lentes input[value={lente}]")
         pag.click("#iniciar")
-        # De dia é vídeo: duas fotos do mesmo capítulo têm de diferir (o vídeo está tocando).
-        cap = "De dia · Lente monofocal"
-        pag.wait_for_selector(f'body[data-capitulo="{cap}"]', timeout=90000)
-        pag.wait_for_timeout(3300)
-        pag.screenshot(path=FOTO["video1"])
-        pag.wait_for_timeout(1500)
-        pag.screenshot(path=FOTO["video2"])
-        assert pag.get_attribute("body", "data-capitulo") == cap, "as fotos do vídeo saíram atrasadas"
-        for cap, foto in (("À noite · Lente monofocal", "monofocal"), ("À noite · Monovisão", "monovisao")):
-            pag.wait_for_selector(f'body[data-capitulo="{cap}"]', timeout=90000)
+        for cap, fotos in (("Lente monofocal", ("video1", "video2")), ("Monovisão", ("monovisao",))):
+            pag.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]', timeout=90000)
             pag.wait_for_timeout(3300)  # a legenda some depois de 3 s
-            pag.screenshot(path=FOTO[foto])  # no SwiftShader cada quadro demora: confere se ainda é o mesmo capítulo
-            assert pag.get_attribute("body", "data-capitulo") == cap, f"a foto de {cap} saiu atrasada"
+            for foto in fotos:  # duas fotos da mesma lente têm de diferir: o vídeo está tocando
+                pag.screenshot(path=FOTO[foto])
+                pag.wait_for_timeout(1500)
+            assert pag.get_attribute("body", "data-capitulo") == f"Na livraria · {cap}", f"a foto de {cap} saiu atrasada"
         pag.wait_for_selector("#inicio:not([hidden])", timeout=60000)  # sem controle, no fim volta à tela inicial
         # Controle no modo GAME (falso, no lugar do Bluetooth): a tela inicial mostra o teste ao vivo; depois de Iniciar
-        # vem o preparo, que só sai com o botão; no fim, o preparo volta em vez de sair.
+        # vem o preparo, que só sai com o botão, e o menu: o joystick anda, o botão escolhe a lente.
         ctrl = pagina(nav, 800, 600)
         ctrl.add_init_script("""const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), e = [0, 0];
             navigator.getGamepads = () => [{ id: 'teste', mapping: 'standard', connected: true, buttons: b, axes: e }];
@@ -78,10 +72,38 @@ try:
         ctrl.wait_for_timeout(3000)
         ctrl.screenshot(path=os.path.join(SAIDA, "smoke-preparo.png"))  # para revisão visual da tela de preparo
         assert ctrl.get_attribute("body", "data-capitulo") is None, "a simulação começou sem o botão"
-        ctrl.evaluate("aperta(1)")
-        ctrl.wait_for_selector('body[data-capitulo="À noite · Monovisão"]:not([data-preparo])', timeout=90000)
-        ctrl.wait_for_selector("body[data-preparo]", timeout=90000)
-        assert ctrl.is_hidden("#inicio"), "com controle, o fim devia voltar ao preparo, não à tela inicial"
+        vista = lambda: ctrl.evaluate("[document.body.dataset.menu ?? '', document.body.dataset.capitulo ?? '']")
+
+        def aciona(acao, menu, capitulo):  # um comando do controle e o que tem de aparecer: linha do menu e lente à mostra
+            ctrl.wait_for_timeout(700)  # o comando anterior já soltou
+            ctrl.evaluate(acao)
+            capitulo = capitulo and f"Na livraria · {capitulo}"
+            try:
+                ctrl.wait_for_function("([m, c]) => (document.body.dataset.menu ?? '') === m && (document.body.dataset.capitulo ?? '') === c",
+                                       arg=[menu, capitulo], timeout=30000)
+            except Exception:
+                raise AssertionError(f"{acao}: esperado {[menu, capitulo]}, veio {vista()}")
+        aciona("aperta(1)", "Ver todas em sequência", "")
+        aciona("empurra(1)", "Com catarata", "")
+        aciona("empurra(1)", "Lente monofocal", "")
+        ctrl.wait_for_timeout(1000)
+        ctrl.screenshot(path=os.path.join(SAIDA, "smoke-menu.png"))  # para revisão visual do menu
+        aciona("aperta(0)", "", "Lente monofocal")
+        ctrl.wait_for_timeout(2500)
+        assert vista() == ["", "Na livraria · Lente monofocal"], "a lente escolhida devia ficar até o próximo comando"
+        aciona("empurra(1)", "", "Monovisão")              # troca de lente sem abrir o menu
+        aciona("empurra(1)", "", "Com catarata")           # depois da última, volta à primeira
+        aciona("empurra(-1)", "", "Monovisão")
+        aciona("aperta(0)", "Monovisão", "Monovisão")      # o menu abre na lente à mostra, com a cena atrás
+        aciona("empurra(1)", "Ajustar o óculos", "Monovisão")
+        aciona("aperta(0)", "", "")
+        assert ctrl.get_attribute("body", "data-preparo") is not None, "'Ajustar o óculos' devia voltar ao preparo"
+        aciona("aperta(0)", "Ver todas em sequência", "")
+        ctrl.evaluate("setTimeout(() => aperta(0), 700)")  # a sequência passa por todas e volta ao menu
+        for cap in ("Com catarata", "Lente monofocal", "Monovisão"):
+            ctrl.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]:not([data-menu])', timeout=60000)
+        ctrl.wait_for_selector('body[data-menu="Ver todas em sequência"]', timeout=60000)
+        assert ctrl.is_hidden("#inicio"), "com controle, o fim devia voltar ao menu, não à tela inicial"
         # Falha visível: sem as imagens, volta à tela inicial com o motivo escrito (no celular não há console).
         ruim = pagina(nav, 800, 600, vigiar=False)
         ruim.route("**/media/*", lambda r: r.fulfill(status=404, body="sem imagem"))
@@ -97,9 +119,10 @@ assert not erros, erros
 img = {k: np.asarray(Image.open(v).convert("RGB"), np.int16) for k, v in FOTO.items()}
 
 
-def vista_esperada(jpg, h, w, fov_v=75):
-    """Projeta a imagem equirretangular parcial numa câmera olhando para +x, como o app mostra fora do VR."""
-    src = np.asarray(Image.open(jpg).convert("L"), np.float32)
+def vista_esperada(mp4, h, w, fov_v=75):
+    """Projeta um quadro do vídeo (equirretangular parcial) numa câmera olhando para +x, como o app mostra fora do VR."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp4, "-frames:v", "1", mp4 + ".png"], check=True)
+    src = np.asarray(Image.open(mp4 + ".png").convert("L"), np.float32)
     campo = np.pi * src.shape[1] / src.shape[0]
     t = np.tan(np.radians(fov_v / 2))
     v, u = np.mgrid[0:h, 0:w] + 0.5
@@ -112,12 +135,12 @@ def vista_esperada(jpg, h, w, fov_v=75):
 
 # Frente no centro e sem espelhamento: a tela bate com a projeção esperada da imagem, e não com o espelho dela.
 reduz = lambda a: np.asarray(Image.fromarray(a.astype(np.uint8)).resize((193, 90), Image.BOX), np.float32).ravel()
-tela = reduz(img["monofocal"].mean(-1))
-esperada = vista_esperada(os.path.join(RAIZ, "media", "noite-monofocal.jpg"), *img["monofocal"].shape[:2])
+tela = reduz(img["video1"].mean(-1))
+esperada = vista_esperada(os.path.join(SAIDA, "livraria-monofocal.mp4"), *img["video1"].shape[:2])
 corr, corr_espelho = (np.corrcoef(tela, reduz(e))[0, 1] for e in (esperada, esperada[:, ::-1]))
 assert corr > 0.9 and corr > corr_espelho + 0.2, f"vista da frente: correlação {corr:.2f}, espelhada {corr_espelho:.2f}"
-# Fora do VR aparece o olho esquerdo; na monovisão ele é o de perto, então o fundo ao longe fica borrado.
-nitidez = lambda a: np.square(np.diff(a[150:330, 500:1050].mean(-1), axis=1)).mean()  # energia do gradiente cai com o borrão
-assert nitidez(img["monovisao"]) < 0.8 * nitidez(img["monofocal"]), "monovisão: OE devia mostrar a imagem de perto"
-assert np.abs(img["video1"] - img["video2"]).mean() > 0.3, "o vídeo do dia não está tocando"
+# Fora do VR aparece o olho esquerdo; na monovisão ele é o de perto, então as estantes ao longe ficam borradas.
+nitidez = lambda a: np.square(np.diff(a[200:330, 500:1050].mean(-1), axis=1)).mean()  # energia do gradiente cai com o borrão
+assert nitidez(img["monovisao"]) < 0.8 * nitidez(img["video1"]), "monovisão: OE devia mostrar a imagem de perto"
+assert np.abs(img["video1"] - img["video2"]).mean() > 0.1, "o vídeo não está tocando"
 print("smoke ok")

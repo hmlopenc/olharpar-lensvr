@@ -69,6 +69,7 @@ cena.add(mundo);
 const [oe, od] = [1, 2].map(camada => {
   const m = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   m.layers.set(camada);
+  m.visible = false;  // escuro até a primeira lente: é o que manda centralizar a cena
   mundo.add(m);
   return m;
 });
@@ -197,39 +198,110 @@ cp.roundRect(192, 860, 640, 112, 28);
 cp.fill();
 cp.fillStyle = '#fff';
 cp.font = '700 52px system-ui, sans-serif';
-cp.fillText('Aperte o botão: Iniciar', 512, 916);
+cp.fillText('Aperte o botão', 512, 916);
 const texPreparo = new THREE.CanvasTexture(telaPreparo);
 texPreparo.colorSpace = THREE.SRGBColorSpace;
-const painel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texPreparo, depthTest: false }));  // ~44° a 2,5 m: letra grande para quem ainda tem catarata
+const painel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texPreparo, transparent: true, depthTest: false }));  // ~44° a 2,5 m: letra grande para quem ainda tem catarata
 painel.position.set(0, 0, -2.5);
 painel.renderOrder = 1;
 painel.visible = false;
 camera.add(painel);
 
-let preparo = false;  // tela de preparo à mostra, esperando o botão
-let apertado = true;  // começa "apertado": um botão que já estava seguro não conta
+// Menu de lentes, no lugar do preparo: o joystick anda na lista e o botão escolhe.
+const telaMenu = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
+const cm = telaMenu.getContext('2d');
+const texMenu = new THREE.CanvasTexture(telaMenu);
+texMenu.colorSpace = THREE.SRGBColorSpace;
+const EXTRAS = ['Ver todas em sequência', 'Ajustar o óculos'];  // primeira e última linhas do menu
+
+function desenharMenu() {
+  const itens = [EXTRAS[0], ...caps.map(c => c.nome), EXTRAS[1]], passo = 860 / itens.length;
+  cm.clearRect(0, 0, 1024, 1024);
+  cm.fillStyle = '#10161c';
+  cm.beginPath();
+  cm.roundRect(0, 0, 1024, 1024, 48);
+  cm.fill();
+  cm.textAlign = 'center';
+  cm.textBaseline = 'middle';
+  cm.fillStyle = '#a9b7c4';
+  cm.font = '500 40px system-ui, sans-serif';
+  cm.fillText('Joystick: escolher  ·  Botão: ver', 512, 70, 940);
+  itens.forEach((t, i) => {
+    const y = 130 + passo * (i + 0.5);
+    if (i === item) {
+      cm.fillStyle = '#2f80ed';
+      cm.beginPath();
+      cm.roundRect(48, y - passo / 2 + 4, 928, passo - 8, 24);
+      cm.fill();
+    }
+    cm.fillStyle = '#fff';
+    cm.font = `${i === item ? 700 : 500} ${Math.min(60, passo * 0.6)}px system-ui, sans-serif`;
+    cm.fillText(t, 512, y, 880);
+  });
+  texMenu.needsUpdate = true;
+  document.body.dataset.menu = itens[item];  // ponto de observação do teste de fumaça
+}
+
+let modo = '';   // '' (tela inicial ou sequência sem controle) · 'preparo' · 'menu' · 'ver'
+let caps = [];   // capítulos das lentes marcadas
+let item = 0;    // linha do menu
+let atual = 0;   // capítulo à mostra
+let antes = { botao: true, seta: 'no centro' };  // começa "apertado": um botão que já estava seguro não conta
+
+function painelCom(tex, novoModo) {
+  modo = novoModo;
+  painel.material.map = tex;
+  painel.visible = true;
+  legenda();
+  delete document.body.dataset.preparo;
+  delete document.body.dataset.menu;
+}
 
 function preparar() {
   rodada++;  // a sequência em andamento, se houver, para
-  preparo = true;
   oe.visible = od.visible = false;  // fundo escuro, sem cena
-  legenda();
-  painel.visible = true;
-  const [c] = montar(marcadas());
-  pegar(c.od);
-  pegar(c.oe);  // o primeiro capítulo carrega enquanto o paciente se ajusta
+  painelCom(texPreparo, 'preparo');
+  pegar(caps[0].od);
+  pegar(caps[0].oe);  // o primeiro capítulo carrega enquanto o paciente se ajusta
   document.body.dataset.preparo = '';  // ponto de observação do teste de fumaça
   delete document.body.dataset.capitulo;
 }
 
-function controle() {  // a cada quadro: no preparo, o botão começa a simulação
-  const botao = lerControle()?.botao ?? false;
-  if (preparo && botao && !apertado) {
-    preparo = false;
-    delete document.body.dataset.preparo;
-    experiencia(montar(marcadas()), ++rodada, 0).catch(falhar);
+function abrirMenu(linha) {  // a cena continua atrás do menu
+  rodada++;
+  item = linha;
+  painelCom(texMenu, 'menu');
+  desenharMenu();
+}
+
+function verCapitulo(i) {  // fica na lente escolhida até o próximo comando
+  modo = 'ver';
+  atual = i;
+  mostrarCapitulo(i, ++rodada).catch(falhar);
+}
+
+function comando(c) {  // 'ok' (qualquer botão), -1 ou 1 (joystick)
+  if (modo === 'preparo') { if (c === 'ok') abrirMenu(0); }
+  else if (modo === 'menu') {
+    const n = caps.length + 2;
+    if (c !== 'ok') { item = (item + c + n) % n; desenharMenu(); }
+    else if (item === 0) { modo = 'ver'; experiencia(++rodada, 0).catch(falhar); }
+    else if (item === n - 1) preparar();
+    else verCapitulo(item - 1);
+  } else if (modo === 'ver') {
+    if (c === 'ok') abrirMenu(atual + 1);
+    else verCapitulo((atual + c + caps.length) % caps.length);  // troca de lente sem passar pelo menu
   }
-  apertado = botao;
+}
+
+// Para cima ou para a esquerda = anterior; para baixo ou para a direita = próxima. Assim vale com o controle
+// na mão em pé ou deitado.
+const PASSO = { '↑': -1, '←': -1, '↓': 1, '→': 1 };
+function controle() {  // a cada quadro: só conta a mudança, segurar não repete
+  const c = lerControle() ?? { botao: false, seta: 'no centro' };
+  if (c.botao && !antes.botao) comando('ok');
+  if (c.seta !== antes.seta && antes.seta === 'no centro') comando(PASSO[c.seta]);
+  antes = c;
 }
 
 const frente = new THREE.Vector3();
@@ -257,39 +329,51 @@ function parar() {
   canvas.hidden = true;
   inicio.hidden = false;
   legenda();
-  preparo = false;
+  modo = '';
   painel.visible = false;
   delete document.body.dataset.preparo;
+  delete document.body.dataset.menu;
   delete document.body.dataset.capitulo;
   trava?.release();
 }
 
-async function experiencia(caps, minha, contagem = 5) {  // contagem 0: com controle, o paciente já se ajustou no preparo
+async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nada se outro comando chegou antes
   const ativa = () => minha === rodada;
-  for (const c of caps.slice(0, 1)) { pegar(c.od); pegar(c.oe); }  // carrega durante a contagem
+  const c = caps[i], prox = caps[(i + 1) % caps.length];
+  const [tOD, tOE] = await Promise.all([pegar(c.od), pegar(c.oe)]);
+  if (!ativa()) return;
+  const primeira = !od.visible;  // vindo do escuro (início ou preparo)
+  mostrar(od, tOD);
+  mostrar(oe, tOE);
+  const videos = [...new Set([tOD, tOE])].filter(t => t.isVideoTexture).map(t => t.image);
+  for (const v of videos) v.currentTime = 0;
+  await Promise.all(videos.map(v => v.play().catch(e => { if (ativa()) throw e; })));  // os dois olhos juntos (monovisão)
+  if (!ativa()) return;  // outro comando pode ter chegado enquanto o vídeo começava
+  if (primeira) recentralizar();
+  painel.visible = false;  // o painel fica à mostra até a cena estar pronta
+  delete document.body.dataset.menu;
+  manter([c.od, c.oe, prox.od, prox.oe]);
+  for (const t of cache.values()) t.then(x => { if (x.isVideoTexture && x !== tOD && x !== tOE) x.image.pause(); }, () => {});  // só a lente à mostra toca
+  pegar(prox.od);
+  pegar(prox.oe);
+  document.body.dataset.capitulo = `${c.cena} · ${c.nome}`;  // ponto de observação do teste de fumaça
+  legenda(c.cena, c.nome);
+  const ms = videos.length && !PARAM_S ? videos[0].duration * 1000 : SEG * 1000;
+  espera(Math.min(3000, ms / 2)).then(() => { if (ativa()) legenda(); });
+  return ms;
+}
+
+async function experiencia(minha, contagem = 5) {  // todas em sequência; contagem 0: com controle, o paciente já se ajustou no preparo
+  const ativa = () => minha === rodada;
+  pegar(caps[0].od);
+  pegar(caps[0].oe);  // carrega durante a contagem
   for (let n = contagem; n > 0 && ativa(); n--) { legenda('Encaixe o celular no óculos', String(n)); await espera(1000); }
   for (let i = 0; i < caps.length && ativa(); i++) {
-    const c = caps[i], prox = caps[i + 1];
-    const [tOD, tOE] = await Promise.all([pegar(c.od), pegar(c.oe)]);
-    if (!ativa()) return;
-    mostrar(od, tOD);
-    mostrar(oe, tOE);
-    const videos = [...new Set([tOD, tOE])].filter(t => t.isVideoTexture).map(t => t.image);
-    for (const v of videos) v.currentTime = 0;
-    await Promise.all(videos.map(v => v.play().catch(e => { if (ativa()) throw e; })));  // os dois olhos juntos (monovisão)
-    if (!ativa()) return;  // a sequência pode ter parado enquanto o vídeo começava
-    if (i === 0) { recentralizar(); painel.visible = false; }  // o preparo fica à mostra até a cena estar pronta
-    manter([c.od, c.oe, prox?.od, prox?.oe]);
-    if (prox) { pegar(prox.od); pegar(prox.oe); }
-    document.body.dataset.capitulo = `${c.cena} · ${c.nome}`;  // ponto de observação do teste de fumaça
-    legenda(c.cena, c.nome);
-    const ms = videos.length && !PARAM_S ? videos[0].duration * 1000 : SEG * 1000;
-    await espera(Math.min(3000, ms / 2));
-    if (ativa()) legenda();
-    await espera(ms - Math.min(3000, ms / 2));
+    atual = i;
+    await espera(await mostrarCapitulo(i, minha) ?? 0);
   }
   if (!ativa()) return;
-  if (lerControle()) return preparar();  // com controle, volta ao preparo: o paciente pode ver de novo
+  if (lerControle()) return abrirMenu(0);  // com controle, volta ao menu: o paciente pode rever uma lente
   if (renderer.xr.isPresenting) renderer.xr.getSession().end();  // o fim da sessão chama parar()
   else parar();
 }
@@ -306,7 +390,8 @@ async function falhar(e) {
 document.querySelector('#iniciar').onclick = async () => {
   erro.hidden = true;
   try {
-    const caps = montar(marcadas());
+    caps = montar(marcadas());
+    antes = { botao: true, seta: 'no centro' };
     if (temXR) {
       const sessao = await navigator.xr.requestSession('immersive-vr');
       renderer.xr.setFramebufferScaleFactor(XRWebGLLayer.getNativeFramebufferScaleFactor(sessao));  // nitidez: resolução nativa da tela
@@ -318,8 +403,8 @@ document.querySelector('#iniciar').onclick = async () => {
     canvas.hidden = false;
     ajustar();
     renderer.setAnimationLoop(() => { controle(); renderer.render(cena, camera); });
-    if (lerControle()) preparar();  // com controle: tela de preparo, e o paciente começa com o botão
-    else await experiencia(caps, ++rodada);  // sem controle: contagem e começa sozinho
+    if (lerControle()) preparar();  // com controle: preparo, e o botão abre o menu
+    else await experiencia(++rodada);  // sem controle: contagem e começa sozinho
   } catch (e) {
     await falhar(e);
   }
