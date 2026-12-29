@@ -15,7 +15,7 @@ test('na ordem da spec, só com as lentes marcadas', () => {
   ]);
 });
 
-test('tórica em dois tempos e monovisão com OD longe e OE perto', () => {
+test('tórica em dois tempos e monovisão com o olho dominante para longe', () => {
   const caps = montar(['torica', 'monovisao']);
   assert.deepEqual(caps.map(c => [c.nome, c.od, c.oe]), [
     ['Com catarata', 'media/livraria-catarata.mp4', 'media/livraria-catarata.mp4'],
@@ -23,6 +23,9 @@ test('tórica em dois tempos e monovisão com OD longe e OE perto', () => {
     ['Lente tórica', 'media/livraria-monofocal.mp4', 'media/livraria-monofocal.mp4'],
     ['Monovisão', 'media/livraria-monofocal.mp4', 'media/livraria-perto.mp4'],
   ]);
+  const esquerdo = montar(['torica', 'monovisao'], 'esquerdo');
+  assert.deepEqual([esquerdo.at(-1).od, esquerdo.at(-1).oe], ['media/livraria-perto.mp4', 'media/livraria-monofocal.mp4']);
+  assert.deepEqual(esquerdo.slice(0, -1), caps.slice(0, -1));  // as outras lentes não mudam com o olho dominante
 });
 
 test('todas as lentes marcadas: 7 capítulos, todos com o vídeo em media/', async () => {

@@ -28,6 +28,7 @@ LENTES = {
     # Monofocal comum num olho com astigmatismo: equivalente esférico no foco, meridianos a ±cilindro/2.
     # Eixo em graus na imagem (0 = horizontal, 90 = vertical); o meridiano do eixo fica em foco − cilindro/2.
     "astig": {"componentes": [(0.0, 0.25, 1.0)], "cilindro": 1.50, "eixo": 90},
-    # Olho de perto da monovisão (OE, −2,50 D: lê o livro nítido, decisão de 01/11/2026). O OD usa a monofocal.
-    "perto": {"componentes": [(2.5, 0.25, 1.0)]},
+    # Olho não dominante da monovisão: computador (1,5 D) e celular (2,5 D) nítidos, longe borrado (pedido do
+    # Dr. Henrique, 29/12/2026; antes, −2,50 D, só o celular). O dominante usa a monofocal.
+    "perto": {"componentes": [(2.0, 0.5, 1.0)]},
 }

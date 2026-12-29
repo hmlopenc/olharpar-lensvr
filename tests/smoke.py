@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else "."
 THREE_DIR = os.environ.get("THREE_DIR")
-FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao")}
+FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao", "dominante_esq")}
 # No SwiftShader cada quadro do vídeo em resolução cheia leva segundos: o teste usa cópias de 760 × 720 (mesmo campo).
 for lente in ("catarata", "monofocal", "perto"):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"livraria-{lente}.mp4"),
@@ -44,6 +44,9 @@ try:
         for lente in ("edof", "multifocal", "torica"):  # sobram catarata, monofocal e monovisão
             pag.uncheck(f"#lentes input[value={lente}]")
         pag.click("#iniciar")
+        assert "olho dominante" in pag.inner_text("#erro") and pag.is_visible("#inicio"), "sem o olho dominante não devia começar"
+        pag.check("#dominante input[value=direito]")
+        pag.click("#iniciar")
         for cap, fotos in (("Lente monofocal", ("video1", "video2")), ("Monovisão", ("monovisao",))):
             pag.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]', timeout=90000)
             pag.wait_for_timeout(3300)  # a legenda some depois de 3 s
@@ -67,6 +70,7 @@ try:
                 ctrl.evaluate(acao)
             ctrl.wait_for_function(f"document.querySelector('#teste').textContent.includes('{texto}')", timeout=10000)
         ctrl.wait_for_timeout(1000)  # o joystick volta ao centro
+        ctrl.check("#dominante input[value=esquerdo]")
         ctrl.click("#iniciar")
         ctrl.wait_for_selector("body[data-preparo]", timeout=30000)
         ctrl.wait_for_timeout(3000)
@@ -92,6 +96,8 @@ try:
         ctrl.wait_for_timeout(2500)
         assert vista() == ["", "Na livraria · Lente monofocal"], "a lente escolhida devia ficar até o próximo comando"
         aciona("empurra(1)", "", "Monovisão")              # troca de lente sem abrir o menu
+        ctrl.wait_for_timeout(4000)
+        ctrl.screenshot(path=FOTO["dominante_esq"])        # dominante esquerdo: o olho à mostra (o esquerdo) vê longe
         aciona("empurra(1)", "", "Com catarata")           # depois da última, volta à primeira
         aciona("empurra(-1)", "", "Monovisão")
         aciona("aperta(0)", "Monovisão", "Monovisão")      # o menu abre na lente à mostra, com a cena atrás
@@ -104,10 +110,15 @@ try:
             ctrl.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]:not([data-menu])', timeout=60000)
         ctrl.wait_for_selector('body[data-menu="Ver todas em sequência"]', timeout=60000)
         assert ctrl.is_hidden("#inicio"), "com controle, o fim devia voltar ao menu, não à tela inicial"
+        aciona("empurra(-1)", "Finalizar", "Monovisão")    # a última linha fica a um passo para cima da primeira
+        aciona("aperta(0)", "", "")
+        assert ctrl.is_visible("#inicio"), "'Finalizar' devia voltar à tela inicial"
         # Falha visível: sem as imagens, volta à tela inicial com o motivo escrito (no celular não há console).
         ruim = pagina(nav, 800, 600, vigiar=False)
         ruim.route("**/media/*", lambda r: r.fulfill(status=404, body="sem imagem"))
         ruim.goto("http://localhost:8765/?s=1")
+        ruim.uncheck("#lentes input[value=monovisao]")
+        assert ruim.is_hidden("#dominante"), "sem monovisão, o olho dominante não devia aparecer"
         ruim.click("#iniciar")
         ruim.wait_for_selector("#erro:not([hidden])", timeout=30000)
         assert "não carregou" in ruim.inner_text("#erro") and ruim.is_visible("#inicio"), ruim.inner_text("#erro")
@@ -142,5 +153,9 @@ assert corr > 0.9 and corr > corr_espelho + 0.2, f"vista da frente: correlação
 # Fora do VR aparece o olho esquerdo; na monovisão ele é o de perto, então as estantes ao longe ficam borradas.
 nitidez = lambda a: np.square(np.diff(a[200:330, 500:1050].mean(-1), axis=1)).mean()  # energia do gradiente cai com o borrão
 assert nitidez(img["monovisao"]) < 0.8 * nitidez(img["video1"]), "monovisão: OE devia mostrar a imagem de perto"
+# Com o esquerdo dominante, o mesmo olho passa a ver longe. A janela é outra (800 × 600): compara com a vista esperada dela.
+esq = reduz(img["dominante_esq"].mean(-1))
+longe, perto = (np.abs(esq - reduz(vista_esperada(os.path.join(SAIDA, f"livraria-{k}.mp4"), 600, 800))).mean() for k in ("monofocal", "perto"))
+assert longe < perto, f"dominante esquerdo devia ver longe: diferença {longe:.2f} para longe, {perto:.2f} para perto"
 assert np.abs(img["video1"] - img["video2"]).mean() > 0.1, "o vídeo não está tocando"
 print("smoke ok")

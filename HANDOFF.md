@@ -26,26 +26,21 @@
 - `node --test` 4/4, e o smoke passa.
 
 ## Em voo
-- **Cenário 1, livraria:** no ar desde 29/12/2026, com o menu de lentes pelo controle. **Espera o teste do Henrique no aparelho** (item A).
-- O MVP tem dois cenários, um por vez (pedido do Henrique em 29/12/2026). O segundo ainda não foi definido nem gravado.
+- **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
+- **Narração (pedido do Henrique, 29/12/2026):** uma por lente, com o clone da voz dele, dentro dos 10 s de cada vídeo, e o som da livraria ao fundo (o do próprio vídeo; se tiver ruído demais, outro da internet). Textos: Claude escreve, ele aprova. A voz sai pelo Nexus, na via expressa: quadro `vr-iol`, cards e textos em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`. Configuração lida no card VR-01: voz Lebzin, modelo `eleven_v4`.
+- O MVP tem dois cenários, um por vez. O segundo ainda não foi definido nem gravado.
 
 ## Fila
-- **A. [Henrique]** Testar no aparelho:
-  1. tela do S23 em WQHD+ (Configurações › Tela › Resolução da tela);
-  2. parear o SC-B03 no modo GAME e conferir o teste do controle na tela inicial;
-  3. tocar em Iniciar, ajustar o óculos e, no menu, escolher uma lente com o joystick e o botão.
-
-  Contar o que viu: se o controle responde dentro do óculos, se o joystick anda para o lado certo, se o vídeo tocou e se as letras do celular dão para ler na multifocal.
-- **B.** Ajustar o que o teste mostrar: escala do framebuffer, tamanho do menu e do preparo, ganho, campo. Se o HEVC não tocar (a tela inicial mostra "não carregou"), converter os 6 vídeos para H.264 de 3040 × 2880 com ffmpeg, em minutos e sem renderizar de novo.
+- **B.** Ajustar o que os próximos testes mostrarem: nitidez, tamanho do menu e do preparo, ganho, campo.
 - **C. [Henrique]** Cenário 2: qual é, e gravar. Na gravação, objeto de perto a 50 cm ou mais da câmera: a ~25 cm ela não foca.
 - **D. [Henrique]** Texto da tela do celular: o atual é um exemplo ("O livro que você pediu já chegou"). Trocar pede gerar os vídeos de novo.
-- **E. [Henrique]** Narração por capítulo, opcional no MVP (nota no ticket 04).
 - **Parados com os cenários antigos:** multifocal a ~1 m no vídeo da varanda, avaliação das folhas antigas e o ticket 05.
 
 ## Não repetir
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Monovisão (29/12/2026, Henrique):** antes de começar, escolhe-se o olho dominante. Ele fica sempre para longe; o não dominante lê o computador e o celular nítidos. Vale no lugar do olho esquerdo fixo e dos −2,50 D de 01/11/2026.
 - **Livraria (29/12/2026, Henrique):** fundo = longe, computador = intermediário, celular = perto. Trocar só a tela do celular por texto nítido. O que cada lente mostra foi aprovado pela comparação (spec, "Livraria"). Cenários antigos fora do app por enquanto; os arquivos seguem em `media/`.
 - **Controle dentro do óculos (29/12/2026, pedido do Henrique):** menu com joystick e botão (spec, "Menu pelo controle").
 - **MVP (01/11/2026):** de dia, 10 s de vídeo da X6 gravado pelo Henrique na varanda (livro a ~30 cm, criança e mulher a ~1 m, árvores ao longe), com publicação autorizada por ele. À noite, a foto HDR `vignaioli_night` do Poly Haven (CC0), com mesa, cardápio e notebook sintéticos. As gravações do roteiro ficam para depois do MVP (ticket 05).
@@ -67,13 +62,12 @@ Está no `CLAUDE.md`, que vale para todo thread.
 - Livraria e menu pelo controle publicados em 29/12/2026. Evidência:
   - rastreio do celular nos 300 quadros: pelo menos 597 de 600 pontos firmes, erro mediano de até 0,12 px; a tela nova foi olhada em 4 momentos do vídeo final;
   - os 6 vídeos são HEVC (`hvc1`), 3800 × 3600, 300 quadros, 10 s, de 1,6 a 15 MB. Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
-  - a asserção do `video.py` confirma o celular sem borrão na multifocal e no olho de perto da monovisão;
+  - a asserção do `video.py` confirma o computador e o celular sem borrão na multifocal e no olho não dominante da monovisão;
   - `node --test` 4/4;
-  - o teste de fumaça confere: vídeo tocando; vista da frente batendo com a projeção esperada, e não com o espelho; olho esquerdo da monovisão com a imagem de perto; volta à tela inicial; falha de carregamento escrita na tela. Com um controle falso: preparo, menu (andar, escolher, trocar de lente sem o menu, dar a volta, reabrir na lente à mostra, voltar ao ajuste) e a sequência que termina no menu. As telas ficam em `smoke-preparo.png` e `smoke-menu.png`.
-- **Não verificado no aparelho:**
-  - o Chrome do S23 repassar os botões do SC-B03 à página durante a sessão VR;
-  - o sentido do joystick do SC-B03 com ele na mão (se vier trocado, é inverter `PASSO` no `index.html`);
-  - WebXR no S23 Ultra e o QR code do Cardboard no óculos;
+  - o teste de fumaça confere: vídeo tocando; vista da frente batendo com a projeção esperada, e não com o espelho; monovisão com o dominante direito e com o esquerdo, cada olho com a imagem certa; a tela inicial não começa sem o olho dominante; volta à tela inicial; falha de carregamento escrita na tela. Com um controle falso: preparo, menu (andar, escolher, trocar de lente sem o menu, dar a volta, reabrir na lente à mostra, voltar ao ajuste) e a sequência que termina no menu. As telas ficam em `smoke-preparo.png` e `smoke-menu.png`.
+- **Verificado no aparelho pelo Henrique (29/12/2026):** o VR abre no S23, e o controle funciona dentro do óculos.
+- **Não verificado no aparelho, ou sem relato específico:**
+  - a monovisão com o olho dominante trocado (direito e esquerdo) e o "Finalizar" do menu, que entraram depois do teste do Henrique;
   - tela acesa durante a sessão;
   - nitidez real no óculos;
   - reprodução do HEVC de 3800 × 3600 no Chrome do S23, com dois ao mesmo tempo na monovisão;

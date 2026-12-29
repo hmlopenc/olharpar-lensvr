@@ -67,7 +67,7 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 | Multifocal (trifocal) | 0 · 0,25 · 0,5 + 1,5 · 0,25 · 0,2 + 2,5 · 0,25 · 0,3 | de dia, a imagem em foco prevalece: longe e perto 100% nítidos (01/11/2026); à noite, halos |
 | Tórica: sem correção | 0 · 0,25 · 1,0 | astigmatismo residual 1,50 D a 90° |
 | Tórica: corrigida | igual à monofocal | — |
-| Monovisão | OD: 0 · 0,25 · 1,0 / OE: 2,5 · 0,25 · 1,0 (−2,50 D; era −1,50 D até 01/11/2026) | imagem diferente por olho; o OE lê o perto nítido |
+| Monovisão | dominante: 0 · 0,25 · 1,0 / não dominante: 2,0 · 0,5 · 1,0 (29/12/2026; antes, −2,50 D) | dominante para longe; não dominante com computador e celular nítidos e longe borrado |
 
 - Fotos em 4096 × 3352 (220° × 180°, ≈18,6 px/grau, acima dos ~16 px/grau da tela no óculos): `media/noite-{lente}.jpg`. Vídeo do dia: `media/dia-{lente}.mp4`. Lentes: catarata, monofocal, edof, multifocal, astig, perto. A tórica corrigida e o OD da monovisão reusam a monofocal.
 
@@ -90,10 +90,13 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 - Origem: `VID_20261218_190836_00_001.insv` (96 s), trecho de 1:20 a 1:30, lente da mesa (fluxo 0). Papéis dados pelo Henrique: fundo = longe, computador = intermediário, celular = perto.
 - Vergências: estantes do fundo 0,05 D; computador 1,5 D (o intermediário da tabela; pela imagem, ~60 cm); celular 2,5 D (o perto do app; pela imagem, ~25 cm). Faixas de óptica em 0; 0,75; 1,5; 2,5 D.
 - A tela do celular saiu fora do foco da câmera na gravação inteira: foi trocada por um texto nítido, em letras decrescentes, que acompanha a mão (ok do Henrique em 29/12/2026). O rosto da pessoa sentada ao fundo é desfocado, porque o site é público.
-- O que cada lente mostra (ok do Henrique em 29/12/2026): monofocal e tórica, só o fundo nítido; EDOF, fundo e computador nítidos e celular macio; multifocal, tudo nítido; astigmatismo, tudo borrado, o fundo menos; olho de perto da monovisão, celular nítido, computador macio e fundo borrado.
+- O que cada lente mostra (ok do Henrique em 29/12/2026): monofocal e tórica, só o fundo nítido; EDOF, fundo e computador nítidos e celular macio; multifocal, tudo nítido; astigmatismo, tudo borrado, o fundo menos; olho não dominante da monovisão, computador e celular nítidos e fundo borrado (correção do Henrique no mesmo dia).
+
+**Olho dominante (29/12/2026, pedido do Henrique)**
+- Com a monovisão marcada, a tela inicial pede o olho dominante, direito ou esquerdo, e não começa sem ele. Nenhum lado vem marcado, para não projetar o olho errado por descuido. O dominante recebe a imagem de longe, e o outro, a de computador e celular.
 
 **Menu pelo controle (29/12/2026)**
-- Preparo → botão → menu, com "Ver todas em sequência", cada lente marcada e "Ajustar o óculos". O joystick anda, o botão escolhe.
+- Preparo → botão → menu, com "Ver todas em sequência", cada lente marcada, "Ajustar o óculos" e "Finalizar" (volta à tela inicial). O joystick anda, o botão escolhe.
 - Vendo uma lente: ela fica até o próximo comando; o joystick passa para a anterior ou a próxima, e o botão abre o menu com a cena atrás. No fim da sequência, volta o menu.
 - Cima e esquerda = anterior; baixo e direita = próxima, para valer com o controle em pé ou deitado. Sem controle, a sequência roda sozinha, como antes.
 

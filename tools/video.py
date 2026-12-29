@@ -92,8 +92,9 @@ def nucleos():
             for esc, g in grupos.items():
                 k = bake.psf({**lente, "componentes": g}, v, PUPILA_MM["dia"], PX_GRAU / esc)
                 out[nome, i].append((esc, np.float32([[sum(c[2] for c in g)]]) if k is None else k))
-    for nome in ("multifocal", "perto"):  # decisão de 01/11/2026: a multifocal e o olho de perto leem o livro nítido
-        assert [(e, k.tolist()) for e, k in out[nome, len(FAIXAS) - 1]] == [(1, [[1.0]])], f"{nome}: livro borrado"
+    for nome in ("multifocal", "perto"):  # decisão de 29/12/2026: as duas leem o computador e o celular nítidos
+        for i in (2, 3):
+            assert [(e, k.tolist()) for e, k in out[nome, i]] == [(1, [[1.0]])], f"{nome}: borrado a {FAIXAS[i]} D"
     return out
 
 

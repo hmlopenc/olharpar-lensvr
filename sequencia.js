@@ -7,19 +7,21 @@ export const LENTES = {
   edof: [['Lente EDOF', 'edof']],
   multifocal: [['Lente multifocal', 'multifocal']],
   torica: [['Astigmatismo sem correção', 'astig'], ['Lente tórica', 'monofocal']],
-  monovisao: [['Monovisão', 'monofocal', 'perto']],  // OD para longe, OE para perto
+  monovisao: [['Monovisão', 'monofocal', 'perto']],  // [olho dominante: longe, não dominante: computador e celular]
 };
 
 // Um cenário por vez (29/12/2026): a livraria. Os antigos (dia, em mp4, e noite, em jpg) seguem em media/, fora do app.
 const CENAS = { livraria: 'Na livraria' };
 const FORMATO = { livraria: 'mp4' };
 
-export function montar(marcadas) {
+// dominante: 'direito' ou 'esquerdo'. Só muda a monovisão, a única lente com uma imagem diferente em cada olho.
+export function montar(marcadas, dominante = 'direito') {
   const caps = [];
   for (const [cena, quando] of Object.entries(CENAS)) {
     const lista = [['Com catarata', 'catarata']];  // a catarata abre cada cena
     for (const [id, capitulos] of Object.entries(LENTES)) if (marcadas.includes(id)) lista.push(...capitulos);
-    for (const [nome, od, oe = od] of lista) {
+    for (const [nome, longe, perto = longe] of lista) {
+      const [od, oe] = dominante === 'esquerdo' ? [perto, longe] : [longe, perto];
       caps.push({ cena: quando, nome, od: `media/${cena}-${od}.${FORMATO[cena]}`, oe: `media/${cena}-${oe}.${FORMATO[cena]}` });
     }
   }

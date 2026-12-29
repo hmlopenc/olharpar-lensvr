@@ -13,7 +13,9 @@
   fieldset { display: grid; gap: 4px; margin: 0; padding: 12px 16px; border: 1px solid #33414e; border-radius: 12px; text-align: left; }
   legend { padding: 0 6px; color: #a9b7c4; font-size: 15px; }
   label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 20px; }
-  input[type=checkbox] { width: 26px; height: 26px; accent-color: #2f80ed; }
+  .lado { display: flex; gap: 32px; }
+  fieldset[hidden] { display: none; }
+  input[type=checkbox], input[type=radio] { width: 26px; height: 26px; accent-color: #2f80ed; }
   button { font: inherit; font-weight: 600; min-height: 56px; padding: 16px 32px; border: 0; border-radius: 12px; background: #2f80ed; color: #fff; }
   .aviso { margin: 0; max-width: 22em; color: #a9b7c4; font-size: 15px; }
   #erro { margin: 0; max-width: 22em; color: #ff9b8f; }
@@ -32,6 +34,13 @@
     <label><input type="checkbox" value="multifocal" checked> Multifocal</label>
     <label><input type="checkbox" value="torica" checked> Tórica</label>
     <label><input type="checkbox" value="monovisao" checked> Monovisão</label>
+  </fieldset>
+  <fieldset id="dominante">
+    <legend>Olho dominante (monovisão: ele fica para longe)</legend>
+    <div class="lado">
+      <label><input type="radio" name="dominante" value="direito"> Direito</label>
+      <label><input type="radio" name="dominante" value="esquerdo"> Esquerdo</label>
+    </div>
   </fieldset>
   <fieldset>
     <legend>Teste do controle</legend>
@@ -150,6 +159,12 @@ function legenda(cima, baixo) {
 // O Chrome só mostra o controle à página depois do primeiro botão apertado.
 const caixas = [...document.querySelectorAll('#lentes input')];
 const marcadas = () => caixas.filter(c => c.checked).map(c => c.value);
+// Olho dominante: só faz falta com a monovisão marcada, e sem ele não se começa (nenhum lado vem marcado de propósito).
+const olho = document.querySelector('#dominante');
+const dominante = () => olho.querySelector('input:checked')?.value;
+const comMonovisao = () => marcadas().includes('monovisao');
+document.querySelector('#lentes').onchange = () => { olho.hidden = !comMonovisao(); };
+olho.hidden = !comMonovisao();  // o navegador pode restaurar as caixas ao recarregar
 function lerControle() {  // null sem controle; os botões 12 a 15 são o direcional no layout "standard"
   const g = [...navigator.getGamepads()].find(Boolean);
   if (!g) return null;
@@ -212,10 +227,11 @@ const telaMenu = Object.assign(document.createElement('canvas'), { width: 1024, 
 const cm = telaMenu.getContext('2d');
 const texMenu = new THREE.CanvasTexture(telaMenu);
 texMenu.colorSpace = THREE.SRGBColorSpace;
-const EXTRAS = ['Ver todas em sequência', 'Ajustar o óculos'];  // primeira e última linhas do menu
+const [TODAS, AJUSTAR, FINALIZAR] = ['Ver todas em sequência', 'Ajustar o óculos', 'Finalizar'];
+const linhas = () => [TODAS, ...caps.map(c => c.nome), AJUSTAR, FINALIZAR];
 
 function desenharMenu() {
-  const itens = [EXTRAS[0], ...caps.map(c => c.nome), EXTRAS[1]], passo = 860 / itens.length;
+  const itens = linhas(), passo = 860 / itens.length;
   cm.clearRect(0, 0, 1024, 1024);
   cm.fillStyle = '#10161c';
   cm.beginPath();
@@ -283,10 +299,11 @@ function verCapitulo(i) {  // fica na lente escolhida até o próximo comando
 function comando(c) {  // 'ok' (qualquer botão), -1 ou 1 (joystick)
   if (modo === 'preparo') { if (c === 'ok') abrirMenu(0); }
   else if (modo === 'menu') {
-    const n = caps.length + 2;
+    const n = linhas().length, escolha = linhas()[item];
     if (c !== 'ok') { item = (item + c + n) % n; desenharMenu(); }
-    else if (item === 0) { modo = 'ver'; experiencia(++rodada, 0).catch(falhar); }
-    else if (item === n - 1) preparar();
+    else if (escolha === TODAS) { modo = 'ver'; experiencia(++rodada, 0).catch(falhar); }
+    else if (escolha === AJUSTAR) preparar();
+    else if (escolha === FINALIZAR) finalizar();
     else verCapitulo(item - 1);
   } else if (modo === 'ver') {
     if (c === 'ok') abrirMenu(atual + 1);
@@ -319,6 +336,11 @@ function ajustar() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+}
+
+function finalizar() {  // volta à tela inicial
+  if (renderer.xr.isPresenting) renderer.xr.getSession().end();  // o fim da sessão chama parar()
+  else parar();
 }
 
 function parar() {
@@ -374,8 +396,7 @@ async function experiencia(minha, contagem = 5) {  // todas em sequência; conta
   }
   if (!ativa()) return;
   if (lerControle()) return abrirMenu(0);  // com controle, volta ao menu: o paciente pode rever uma lente
-  if (renderer.xr.isPresenting) renderer.xr.getSession().end();  // o fim da sessão chama parar()
-  else parar();
+  finalizar();
 }
 
 // No celular não há console: o motivo de uma falha aparece na tela inicial para a secretária repassar.
@@ -389,8 +410,14 @@ async function falhar(e) {
 
 document.querySelector('#iniciar').onclick = async () => {
   erro.hidden = true;
+  if (comMonovisao() && !dominante()) {
+    erro.textContent = 'Marque o olho dominante do paciente para mostrar a monovisão.';
+    erro.hidden = false;
+    olho.scrollIntoView({ block: 'center' });
+    return;
+  }
   try {
-    caps = montar(marcadas());
+    caps = montar(marcadas(), dominante());
     antes = { botao: true, seta: 'no centro' };
     if (temXR) {
       const sessao = await navigator.xr.requestSession('immersive-vr');
