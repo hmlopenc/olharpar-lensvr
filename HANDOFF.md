@@ -41,7 +41,7 @@ Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
 - **Nomes na tela (29/12/2026, Henrique):** "Multifocal Bifocal" e "Multifocal Trifocal", com maiúscula nas duas palavras.
-- **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada. Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.
+- **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada, aprovada por ele no mesmo dia ("ficou ótimo"). Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.
 - **Monovisão (29/12/2026, Henrique):** antes de começar, escolhe-se o olho dominante. Ele fica sempre para longe; o não dominante lê o computador e o celular nítidos. Vale no lugar do olho esquerdo fixo e dos −2,50 D de 01/11/2026.
 - **Livraria (29/12/2026, Henrique):** fundo = longe, computador = intermediário, celular = perto. Trocar só a tela do celular por texto nítido. O que cada lente mostra foi aprovado pela comparação (spec, "Livraria"). Cenários antigos fora do app por enquanto; os arquivos seguem em `media/`.
 - **Controle dentro do óculos (29/12/2026, pedido do Henrique):** menu com joystick e botão (spec, "Menu pelo controle").

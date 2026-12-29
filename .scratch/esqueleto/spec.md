@@ -64,7 +64,7 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 | Catarata (antes) | 0 · 0,25 · 1,0 | desfoque basal 0,75 D, véu 30%, contraste 70%, amarelamento |
 | Monofocal | 0 · 0,25 · 1,0 | — |
 | EDOF | 0,75 · 0,75 · 0,9 + 2,0 · 0,25 · 0,1 | — |
-| Multifocal bifocal (29/12/2026) | 0 · 0,25 · 0,5 + 2,5 · 0,25 · 0,5 | de dia, a imagem em foco prevalece: longe e perto nítidos, intermediário borrado |
+| Multifocal bifocal (29/12/2026, luz meio a meio com o ok do Henrique) | 0 · 0,25 · 0,5 + 2,5 · 0,25 · 0,5 | de dia, a imagem em foco prevalece: longe e perto nítidos, intermediário borrado |
 | Multifocal trifocal (arquivo `multifocal`) | 0 · 0,25 · 0,5 + 1,5 · 0,25 · 0,2 + 2,5 · 0,25 · 0,3 | de dia, a imagem em foco prevalece: longe e perto 100% nítidos (01/11/2026); à noite, halos |
 | Tórica: sem correção | 0 · 0,25 · 1,0 | astigmatismo residual 1,50 D a 90° |
 | Tórica: corrigida | igual à monofocal | — |
