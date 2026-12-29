@@ -25,11 +25,13 @@
 - `node --test` 4/4, e o smoke passa.
 
 ## Em voo
-- Nada rodando.
-- Espera o teste do Henrique no S23 Ultra com o Shinecon e o controle SC-B03 (item A da fila).
+- **Mudança de rumo (29/12/2026, pedido do Henrique):** o MVP passa a ter dois cenários novos, feitos um por vez, e os anteriores (varanda de dia, foto da noite) ficam desconsiderados por enquanto. Os arquivos deles seguem no site só até a livraria entrar no lugar.
+- **Cenário 1, livraria:** vídeo em primeira pessoa gravado pelo Henrique, sentado a uma mesa. Longe = o fundo da livraria; intermediário = o computador à frente; perto = o celular que ele tira ao longo do vídeo. **Espera o vídeo**, que o Henrique vai enviar.
+- **Em paralelo:** configurações do aparelho e manipulação da interface (as opções) pelo controle do óculos.
 
 ## Fila
-- **A. [Henrique]** Testar no aparelho:
+Os itens C, D e F tratam dos cenários anteriores: parados desde 29/12/2026.
+- **A. [Henrique]** Testar no aparelho (vale já, com o que está no ar: responde às dúvidas de aparelho e controle):
   1. tela do S23 em WQHD+ (Configurações › Tela › Resolução da tela);
   2. parear o SC-B03 no modo GAME e conferir o teste do controle na tela inicial;
   3. tocar em Iniciar, ajustar o óculos na tela de preparo e começar com o botão.
