@@ -5,7 +5,7 @@ App WebXR que mostra ao paciente como ele enxergaria com cada lente intraocular:
 Antes de qualquer tarefa, leia `HANDOFF.md` (decisões, estado e fila). Para mexer no app ou na óptica, leia também `.scratch/esqueleto/spec.md`.
 
 ## Publicar
-O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-lensvr/. Merge no `main` põe a mudança no ar para os pacientes. Trabalhe numa branch, verifique e só então faça o merge. Depois, confira que o site serve a versão nova; sem acesso ao github.io, confira o build do Pages do commit com `gh api repos/hmlopenc/olharpar-lensvr/pages/builds/latest`.
+O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-lensvr/. Merge no `main` põe a mudança no ar para os pacientes. Trabalhe numa branch, verifique e só então faça o merge. Depois, confira que o site serve a versão nova; sem acesso ao github.io, confira que o run "pages build and deployment" do commit terminou com `success`: `gh api "repos/hmlopenc/olharpar-lensvr/actions/runs?head_sha=<commit>" --jq '.workflow_runs[] | {name, conclusion}'`. O caminho `pages/builds` é recusado pelo proxy.
 
 ## Estrutura
 - `index.html`: o app inteiro (three.js 0.186.1 pelo CDN jsDelivr; WebXR nativo do Chrome, com o Cardboard).
