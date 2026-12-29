@@ -11,8 +11,8 @@ test('a catarata abre a cena, mesmo sem lente marcada', () => {
 test('na ordem da spec, só com as lentes marcadas', () => {
   const caps = nomes(montar(['trifocal', 'bifocal', 'monofocal']));  // a ordem da marcação não importa
   assert.deepEqual(caps, [
-    'Na livraria · Com catarata', 'Na livraria · Lente monofocal', 'Na livraria · Multifocal bifocal',
-    'Na livraria · Multifocal trifocal',
+    'Na livraria · Com catarata', 'Na livraria · Lente monofocal', 'Na livraria · Multifocal Bifocal',
+    'Na livraria · Multifocal Trifocal',
   ]);
 });
 
