@@ -95,6 +95,8 @@ def nucleos():
     for nome in ("multifocal", "perto"):  # decisão de 29/12/2026: as duas leem o computador e o celular nítidos
         for i in (2, 3):
             assert [(e, k.tolist()) for e, k in out[nome, i]] == [(1, [[1.0]])], f"{nome}: borrado a {FAIXAS[i]} D"
+    nitida = [[(e, k.tolist()) for e, k in out["bifocal", i]] == [(1, [[1.0]])] for i in range(len(FAIXAS))]
+    assert nitida == [True, False, False, True], f"bifocal: nítida só longe e no celular, veio {nitida}"
     return out
 
 
@@ -176,8 +178,8 @@ if __name__ == "__main__":
     np.save(os.path.join(pasta, "vs.npy"), vs)
     vs = np.load(os.path.join(pasta, "vs.npy"), mmap_mode="r")                    # a profundidade fica em disco
     nomes, meio = list(LENTES), {}
-    for grupo in (nomes[:3], nomes[3:]):                                          # 2ª passada: óptica, 3 lentes por vez
-        enc = {nm: rascunho(os.path.join(pasta, f"{nm}.mkv")) for nm in grupo}    # (as 6 juntas não cabem na memória)
+    for grupo in (nomes[i:i + 3] for i in range(0, len(nomes), 3)):               # 2ª passada: óptica, 3 lentes por vez
+        enc = {nm: rascunho(os.path.join(pasta, f"{nm}.mkv")) for nm in grupo}    # (todas juntas não cabem na memória)
         for i, q in enumerate(preparados()):
             if i == n // 2 and not meio:
                 meio["original"] = recortes(oito_bits(LUT[q]))                    # quadro do meio, para a folha de contato

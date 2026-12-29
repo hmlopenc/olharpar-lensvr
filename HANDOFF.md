@@ -22,12 +22,12 @@
 - `gh api repos/hmlopenc/olharpar-lensvr --jq .permissions.push` responde `true`.
 - `main` no commit deste checkpoint ou depois dele, com o `CLAUDE.md` na raiz. O último commit de código do app é `feaeca7`, de 04/11/2026.
 - O site responde 200, e a tela inicial tem o quadro "Teste do controle".
-- `media/livraria-*.mp4`: 6 arquivos HEVC 3800 × 3600, de 2 a 18 MB.
+- `media/livraria-*.mp4`: 7 arquivos HEVC 3800 × 3600, de 2 a 18 MB.
 - `node --test` 4/4, e o smoke passa.
 
 ## Em voo
 - **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
-- **Narração (pedido do Henrique, 29/12/2026):** uma por lente, com o clone da voz dele, dentro dos 10 s de cada vídeo, e o som da livraria ao fundo (o do próprio vídeo; se tiver ruído demais, outro da internet). Textos: Claude escreve, ele aprova. A voz sai pelo Nexus, na via expressa: quadro `vr-iol`, cards e textos em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`. Configuração lida no card VR-01: voz Lebzin, modelo `eleven_v4`.
+- **Narração (pedido do Henrique, 29/12/2026):** uma por lente, com o clone da voz dele, dentro dos 10 s de cada vídeo, e o som da livraria ao fundo (o do próprio vídeo; se tiver ruído demais, outro da internet). Textos: Claude escreve, ele aprova. **Parada:** o cartão com os textos foi dispensado por ele, sem aprovar nem recusar, antes da divisão da multifocal. Nada foi gerado; não reapresentar o cartão, só retomar quando ele falar da narração. A voz sai pelo Nexus, na via expressa: quadro `vr-iol`, cards e textos em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`. Configuração lida no card VR-01: voz Lebzin, modelo `eleven_v4`.
 - O MVP tem dois cenários, um por vez. O segundo ainda não foi definido nem gravado.
 
 ## Fila
@@ -40,6 +40,7 @@
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada. Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.
 - **Monovisão (29/12/2026, Henrique):** antes de começar, escolhe-se o olho dominante. Ele fica sempre para longe; o não dominante lê o computador e o celular nítidos. Vale no lugar do olho esquerdo fixo e dos −2,50 D de 01/11/2026.
 - **Livraria (29/12/2026, Henrique):** fundo = longe, computador = intermediário, celular = perto. Trocar só a tela do celular por texto nítido. O que cada lente mostra foi aprovado pela comparação (spec, "Livraria"). Cenários antigos fora do app por enquanto; os arquivos seguem em `media/`.
 - **Controle dentro do óculos (29/12/2026, pedido do Henrique):** menu com joystick e botão (spec, "Menu pelo controle").
@@ -61,13 +62,14 @@ Está no `CLAUDE.md`, que vale para todo thread.
 ## Estado
 - Livraria e menu pelo controle publicados em 29/12/2026. Evidência:
   - rastreio do celular nos 300 quadros: pelo menos 597 de 600 pontos firmes, erro mediano de até 0,12 px; a tela nova foi olhada em 4 momentos do vídeo final;
-  - os 6 vídeos são HEVC (`hvc1`), 3800 × 3600, 300 quadros, 10 s, de 1,6 a 15 MB. Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
+  - os 7 vídeos são HEVC (`hvc1`), 3800 × 3600, 300 quadros, 10 s, de 1,6 a 15 MB. Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
   - a asserção do `video.py` confirma o computador e o celular sem borrão na multifocal e no olho não dominante da monovisão;
+  - a bifocal entrou no mesmo dia: a asserção do `video.py` confirma nitidez total no fundo e no celular, e borrão no computador;
   - `node --test` 4/4;
   - o teste de fumaça confere: vídeo tocando; vista da frente batendo com a projeção esperada, e não com o espelho; monovisão com o dominante direito e com o esquerdo, cada olho com a imagem certa; a tela inicial não começa sem o olho dominante; volta à tela inicial; falha de carregamento escrita na tela. Com um controle falso: preparo, menu (andar, escolher, trocar de lente sem o menu, dar a volta, reabrir na lente à mostra, voltar ao ajuste) e a sequência que termina no menu. As telas ficam em `smoke-preparo.png` e `smoke-menu.png`.
 - **Verificado no aparelho pelo Henrique (29/12/2026):** o VR abre no S23, e o controle funciona dentro do óculos.
 - **Não verificado no aparelho, ou sem relato específico:**
-  - a monovisão com o olho dominante trocado (direito e esquerdo) e o "Finalizar" do menu, que entraram depois do teste do Henrique;
+  - a monovisão com o olho dominante trocado (direito e esquerdo) o "Finalizar" do menu e a multifocal bifocal, que entraram depois do teste do Henrique;
   - tela acesa durante a sessão;
   - nitidez real no óculos;
   - reprodução do HEVC de 3800 × 3600 no Chrome do S23, com dois ao mesmo tempo na monovisão;

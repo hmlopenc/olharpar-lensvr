@@ -9,9 +9,10 @@ test('a catarata abre a cena, mesmo sem lente marcada', () => {
 });
 
 test('na ordem da spec, só com as lentes marcadas', () => {
-  const caps = nomes(montar(['multifocal', 'monofocal']));  // a ordem da marcação não importa
+  const caps = nomes(montar(['trifocal', 'bifocal', 'monofocal']));  // a ordem da marcação não importa
   assert.deepEqual(caps, [
-    'Na livraria · Com catarata', 'Na livraria · Lente monofocal', 'Na livraria · Lente multifocal',
+    'Na livraria · Com catarata', 'Na livraria · Lente monofocal', 'Na livraria · Multifocal bifocal',
+    'Na livraria · Multifocal trifocal',
   ]);
 });
 
@@ -28,10 +29,10 @@ test('tórica em dois tempos e monovisão com o olho dominante para longe', () =
   assert.deepEqual(esquerdo.slice(0, -1), caps.slice(0, -1));  // as outras lentes não mudam com o olho dominante
 });
 
-test('todas as lentes marcadas: 7 capítulos, todos com o vídeo em media/', async () => {
+test('todas as lentes marcadas: 8 capítulos, todos com o vídeo em media/', async () => {
   const { readdirSync } = await import('node:fs');
   const geradas = new Set(readdirSync(new URL('../media/', import.meta.url)).map(f => `media/${f}`));
   const caps = montar(Object.keys(LENTES));
-  assert.equal(caps.length, 7);
+  assert.equal(caps.length, 8);
   for (const c of caps) assert.ok(geradas.has(c.od) && geradas.has(c.oe), `${c.od} / ${c.oe}`);
 });

@@ -23,7 +23,10 @@ LENTES = {
     },
     "monofocal": {"componentes": [(0.0, 0.25, 1.0)]},
     "edof": {"componentes": [(0.75, 0.75, 0.9), (2.0, 0.25, 0.1)]},
-    # 01/11/2026: de dia, perto (livro) e longe 100% nítidos.
+    # 29/12/2026 (Dr. Henrique): a multifocal se divide em bifocal (longe e perto) e trifocal (longe, intermediário e
+    # perto). A trifocal é a "multifocal" de antes, com o mesmo nome de arquivo. De dia, o que está em foco fica
+    # 100% nítido (01/11/2026).
+    "bifocal": {"componentes": [(0.0, 0.25, 0.5), (2.5, 0.25, 0.5)], "seletiva": True},
     "multifocal": {"componentes": [(0.0, 0.25, 0.5), (1.5, 0.25, 0.2), (2.5, 0.25, 0.3)], "seletiva": True},
     # Monofocal comum num olho com astigmatismo: equivalente esférico no foco, meridianos a ±cilindro/2.
     # Eixo em graus na imagem (0 = horizontal, 90 = vertical); o meridiano do eixo fica em foco − cilindro/2.

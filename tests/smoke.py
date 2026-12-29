@@ -41,7 +41,7 @@ try:
         nav = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         pag = pagina(nav, 1544, 720)
         pag.goto("http://localhost:8765/?s=20")  # no SwiftShader as fotos de tela com vídeo levam segundos
-        for lente in ("edof", "multifocal", "torica"):  # sobram catarata, monofocal e monovisão
+        for lente in ("edof", "bifocal", "trifocal", "torica"):  # sobram catarata, monofocal e monovisão
             pag.uncheck(f"#lentes input[value={lente}]")
         pag.click("#iniciar")
         assert "olho dominante" in pag.inner_text("#erro") and pag.is_visible("#inicio"), "sem o olho dominante não devia começar"
@@ -63,7 +63,7 @@ try:
             window.aperta = i => { b[i].pressed = true; setTimeout(() => { b[i].pressed = false; }, 500); };
             window.empurra = v => { e[1] = v; setTimeout(() => { e[1] = 0; }, 500); };""")
         ctrl.goto("http://localhost:8765/?s=2")
-        for lente in ("edof", "multifocal", "torica"):
+        for lente in ("edof", "bifocal", "trifocal", "torica"):
             ctrl.uncheck(f"#lentes input[value={lente}]")
         for acao, texto in (("", "botão solto · joystick no centro"), ("aperta(0)", "botão apertado"), ("empurra(-1)", "joystick ↑")):
             if acao:

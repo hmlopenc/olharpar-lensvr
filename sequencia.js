@@ -5,7 +5,8 @@
 export const LENTES = {
   monofocal: [['Lente monofocal', 'monofocal']],
   edof: [['Lente EDOF', 'edof']],
-  multifocal: [['Lente multifocal', 'multifocal']],
+  bifocal: [['Multifocal bifocal', 'bifocal']],
+  trifocal: [['Multifocal trifocal', 'multifocal']],
   torica: [['Astigmatismo sem correção', 'astig'], ['Lente tórica', 'monofocal']],
   monovisao: [['Monovisão', 'monofocal', 'perto']],  // [olho dominante: longe, não dominante: computador e celular]
 };

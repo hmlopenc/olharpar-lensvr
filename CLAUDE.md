@@ -1,6 +1,6 @@
 # Simulador de Lentes (OlharPar)
 
-App WebXR que mostra ao paciente como ele enxergaria com cada lente intraocular: catarata, monofocal, EDOF, multifocal, tórica e monovisão. Roda no Chrome de um Galaxy S23 Ultra, dentro do óculos Shinecon SC-G04E V2, com o controle Bluetooth SC-B03 no modo GAME.
+App WebXR que mostra ao paciente como ele enxergaria com cada lente intraocular: catarata, monofocal, EDOF, multifocal bifocal, multifocal trifocal, tórica e monovisão. Roda no Chrome de um Galaxy S23 Ultra, dentro do óculos Shinecon SC-G04E V2, com o controle Bluetooth SC-B03 no modo GAME.
 
 Antes de qualquer tarefa, leia `HANDOFF.md` (decisões, estado e fila). Para mexer no app ou na óptica, leia também `.scratch/esqueleto/spec.md`.
 
@@ -24,7 +24,7 @@ O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-l
 - Depois do merge: o site serve o arquivo novo (mesmo tamanho; um pedido com `Range` responde 206).
 
 ## Não repetir
-- `video.py` sem multiprocessing: um fork depois das threads do OpenCV trava. Cuidado também com a memória: perto de 6 GB o contêiner mata o processo, por isso o script faz duas passadas de 3 lentes e codifica em dois estágios.
+- `video.py` sem multiprocessing: um fork depois das threads do OpenCV trava. Cuidado também com a memória: perto de 6 GB o contêiner mata o processo, por isso o script faz passadas de 3 lentes e codifica em dois estágios.
 - Render em paralelo: no contêiner de 16 GB cabem dois processos de óptica (~5 GB cada, com os codificadores); o terceiro é morto por falta de memória.
 - Ao trocar de lente, a malha tem de começar com `visible = false`: é o que faz a cena girar para a frente do paciente na primeira entrada.
 - O SwiftShader não toca vídeo em resolução cheia: o smoke usa cópias de 760 × 720, com o mesmo campo.
