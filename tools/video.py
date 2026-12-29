@@ -12,6 +12,7 @@ import numpy as np
 import cv2
 import onnxruntime as ort
 import bake
+import livraria
 from lentes import LENTES, PUPILA_MM
 
 # Lente da frente da X6 (projeção equidistante), calibrada em 01/11/2026 pela sobreposição com a lente de trás.
@@ -22,16 +23,17 @@ FPS = "30000/1001"
 MODELO = os.path.join(bake.CACHE, "modelos", "da2-small.onnx")  # ponytail: o small; o base tem bordas melhores e custa 2,5x
 URL_MODELO = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx"
 
-# Referências do trecho de 01/11/2026 (caixas x0, y0, x1, y1 num quadro de 3040 × 2880) e vergências (D):
-# árvores e poste ao longe, criança e mulher a ~1 m (informadas pelo Dr. Henrique). O livro, a ~30 cm, conta
-# como o perto do app (40 cm, 2,5 D), e nada fica mais perto que ele: assim as lentes de perto o mostram nítido.
+# Referências do trecho da livraria (caixas x0, y0, x1, y1 num quadro de 3040 × 2880) e vergências (D), nos papéis que
+# o Dr. Henrique deu a cada objeto (29/12/2026): estantes do fundo = longe, computador = intermediário da tabela (67 cm;
+# medido pelo tamanho na imagem, ~60 cm), celular = perto do app (40 cm). O celular estava a ~25 cm, mas nada fica mais
+# perto que 2,5 D: assim as lentes de perto o mostram nítido (mesma regra do livro, de 01/11/2026).
 REF_W, REF_H = 3040, 2880
-REFS = [([(500, 1280, 2300, 1440)], 0.03),
-        ([(1250, 1630, 1530, 1850), (1710, 1690, 2080, 1930)], 1.0),
-        ([(760, 2080, 1960, 2400)], 2.5)]
-FAIXAS = np.float32([0.0, 1.0, 1.75, 2.5])  # centros das faixas de vergência (D); a última é o livro
+REFS = [([(1344, 1296, 2040, 1440)], 0.05),
+        ([(1240, 1640, 1700, 1910)], 1.5),
+        ([(750, 2070, 1090, 2400)], 2.5)]
+FAIXAS = np.float32([0.0, 0.75, 1.5, 2.5])  # centros das faixas de vergência (D): a 3ª é o computador, a última é o celular
 REGIOES = {r: (x * W // REF_W, y * H // REF_H)  # centros dos recortes da folha de contato
-           for r, (x, y) in {"longe": (2150, 1300), "intermediário": (1900, 1820), "perto": (1520, 2160)}.items()}
+           for r, (x, y) in {"longe": (1690, 1440), "intermediário": (1400, 1760), "perto": (940, 2170)}.items()}
 
 
 def mapas():
@@ -162,7 +164,9 @@ if __name__ == "__main__":
     nuc = nucleos()
     sessao = ort.InferenceSession(MODELO, providers=["CPUExecutionProvider"])
     t0 = time.time()
-    vs = np.stack([vergencia(sessao, q) for q in quadros(trecho, inicio, n)])   # 1ª passada: profundidade
+    preparo = livraria.Preparo(livraria.rastrear(quadros(trecho, inicio, n)))
+    preparados = lambda: (preparo(i, q) for i, q in enumerate(quadros(trecho, inicio, n)))
+    vs = np.stack([vergencia(sessao, q) for q in preparados()])   # 1ª passada: profundidade
     n = len(vs)
     vs = np.stack([np.median(vs[max(0, i - 2):i + 3], 0) for i in range(n)])     # mediana de 5 quadros no tempo
     print(f"profundidade de {n} quadros em {time.time() - t0:.0f} s", flush=True)
@@ -173,7 +177,7 @@ if __name__ == "__main__":
     nomes, meio = list(LENTES), {}
     for grupo in (nomes[:3], nomes[3:]):                                          # 2ª passada: óptica, 3 lentes por vez
         enc = {nm: rascunho(os.path.join(pasta, f"{nm}.mkv")) for nm in grupo}    # (as 6 juntas não cabem na memória)
-        for i, q in enumerate(quadros(trecho, inicio, n)):
+        for i, q in enumerate(preparados()):
             if i == n // 2 and not meio:
                 meio["original"] = recortes(oito_bits(LUT[q]))                    # quadro do meio, para a folha de contato
             for nm, img in lentes_do_quadro(q, cv2.resize(vs[i], (W, H), interpolation=cv2.INTER_LINEAR), nuc, LUT, grupo):
