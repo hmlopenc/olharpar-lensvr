@@ -146,6 +146,19 @@ def recortes(img):
     return {r: img[y - 150:y + 150, x - 200:x + 200].copy() for r, (x, y) in REGIOES.items()}
 
 
+def comprimir(entrada, saida, n=300):
+    """HEVC final em laço: o app repete o vídeo enquanto o paciente olha, então o fim se funde no começo, sem salto.
+    Os quadros 15 a 29 entram por cima dos 15 últimos, e o vídeo abre no 30: é o par em que a mão mais coincide
+    (rastreio de 29/12/2026). De 300 quadros saem 270 (9 s)."""
+    d = 15 * 1001 / 30000
+    fc = (f"[0:v]trim=start_frame=30:end_frame={n},setpts=PTS-STARTPTS,settb=1/30000[x];"
+          "[1:v]trim=start_frame=15:end_frame=30,setpts=PTS-STARTPTS,settb=1/30000[y];"
+          f"[x][y]xfade=duration={d}:offset={(n - 45) * 1001 / 30000}[v]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *entrada, *entrada, "-filter_complex", fc, "-map", "[v]", "-c:v", "libx265",
+                    "-preset", "fast", "-crf", "24", "-tag:v", "hvc1", "-x265-params", "log-level=error",
+                    "-movflags", "+faststart", saida], check=True)
+
+
 def rascunho(arq):
     """Gravação quase sem perda e com pouca memória (várias ao mesmo tempo); a compressão final vem depois, uma lente por vez."""
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", FPS, "-i", "-",
@@ -194,9 +207,7 @@ if __name__ == "__main__":
             p.stdin.close()
             assert p.wait() == 0, "ffmpeg falhou"
     for nm in nomes:                                                              # compressão final, uma lente por vez
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(pasta, f"{nm}.mkv"), "-c:v", "libx265",
-                        "-preset", "fast", "-crf", "24", "-tag:v", "hvc1", "-x265-params", "log-level=error",
-                        "-movflags", "+faststart", os.path.join(bake.RAIZ, "media", f"livraria-{nm}.mp4")], check=True)
+        comprimir(["-i", os.path.join(pasta, f"{nm}.mkv")], os.path.join(bake.RAIZ, "media", f"livraria-{nm}.mp4"), n)
     shutil.rmtree(pasta)
     bake.folha_de_contato({"vídeo": meio}, folha)
     print(f"pronto em {time.time() - t0:.0f} s; folha de contato: {folha}")

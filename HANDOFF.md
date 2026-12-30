@@ -42,6 +42,7 @@
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Tempo por lente (30/12/2026, Henrique, depois do teste no óculos):** "os tempos para cada lente estão muito curtos". Na sequência, cada lente passou de 10 para 20 s (`SEG`, no `index.html`); o valor é proposta do Claude. Os vídeos foram fechados em laço de 9 s, sem salto na repetição.
 - **Introdução (30/12/2026, Henrique):** branco suave com sombra no chão; surgimento suave de 1 a 2 s, sem piscar; aproximação leve, com o corpo inteiro visível do começo ao fim, porque o paciente mexe a cabeça para ver (o corte nos joelhos foi reprovado); terno azul-marinho; texto e voz aprovados; eco da sala sempre sutil (o primeiro, mais forte, ficou "grotesco").
 - **Som (29/12/2026, Henrique):** a fala da lente toca uma vez ao abrir a lente, com o ambiente da própria gravação (28,3 a 61,3 s do vídeo original) em laço por baixo, 18 LU mais baixo. O menu cala a fala e mantém o ambiente; o preparo e o Finalizar calam tudo. Na sequência, a lente não troca no meio da fala. A fala da Trifocal promete pontos negativos "logo mais": ainda não existe essa parte no app.
 - **Visual dos menus (30/12/2026, Henrique):** aprovou só três princípios, no menu do óculos e na tela inicial: hierarquia visual, grade de 8 pontos e escala tipográfica. Ficaram de fora vidro translúcido, luz ambiente e imagem de borda a borda; o painel segue escuro e opaco, pelo contraste. No menu: três grupos (sequência, lentes, ajuste e fim), letra 56 (antes 47 com todas as lentes) e apoio 40. Na tela inicial: letras 32, 20 e 16. Falta ver no óculos.
@@ -68,7 +69,7 @@ Está no `CLAUDE.md`, que vale para todo thread.
 ## Estado
 - Livraria e menu pelo controle publicados em 29/12/2026. Evidência:
   - rastreio do celular nos 300 quadros: pelo menos 597 de 600 pontos firmes, erro mediano de até 0,12 px; a tela nova foi olhada em 4 momentos do vídeo final;
-  - os 7 vídeos são HEVC (`hvc1`), 3800 × 3600, 300 quadros, 10 s, de 1,6 a 15 MB. Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
+  - os 7 vídeos são HEVC (`hvc1`), 3800 × 3600, 270 quadros, 9 s em laço (desde 30/12/2026; antes, 300 quadros). Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
   - a asserção do `video.py` confirma o computador e o celular sem borrão na multifocal e no olho não dominante da monovisão;
   - a bifocal entrou no mesmo dia: a asserção do `video.py` confirma nitidez total no fundo e no celular, e borrão no computador;
   - `node --test` 4/4;

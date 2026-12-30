@@ -64,7 +64,7 @@ import * as THREE from 'three';
 import { montar } from './sequencia.js';
 
 const PARAM_S = new URLSearchParams(location.search).get('s');  // ?s=2 encurta os capítulos para testar
-const SEG = Number(PARAM_S) || 15;  // capítulo de foto; o de vídeo dura o vídeo
+const SEG = Number(PARAM_S) || 20;  // cada lente na sequência: a fala (até ~9 s) e tempo para olhar; o vídeo repete em laço
 
 // WebXR nativo: no Chrome Android o Cardboard cuida da cabeça, do estéreo e da distorção das lentes do óculos.
 const renderer = new THREE.WebGLRenderer();
@@ -524,7 +524,7 @@ async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nad
   if (!tocando.ambiente) tocar('ambiente', AMBIENTE, () => ativa() && !tocando.ambiente);
   const fala = await tocar('voz', c.voz, ativa);
   if (!ativa()) return;
-  const ms = PARAM_S ? SEG * 1000 : Math.max(videos.length ? videos[0].duration * 1000 : SEG * 1000, fala + 500);  // a lente não troca no meio da fala
+  const ms = PARAM_S ? SEG * 1000 : Math.max(SEG * 1000, fala + 500);  // a lente não troca no meio da fala
   espera(Math.min(3000, ms / 2)).then(() => { if (ativa()) legenda(); });
   return ms;
 }
