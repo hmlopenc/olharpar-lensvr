@@ -28,6 +28,7 @@
 ## Em voo
 - **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
 - **Narração (pedido do Henrique, 29/12/2026):** uma por lente, com o clone da voz dele, dentro dos 10 s de cada vídeo, e o som da livraria ao fundo (o do próprio vídeo; se tiver ruído demais, outro da internet). Textos: Claude escreve, ele aprova. **Parada:** o cartão com os textos foi dispensado por ele, sem aprovar nem recusar, antes da divisão da multifocal. Nada foi gerado; não reapresentar o cartão, só retomar quando ele falar da narração. A voz sai pelo Nexus, na via expressa: quadro `vr-iol`, cards e textos em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`. Configuração lida no card VR-01: voz Lebzin, modelo `eleven_v4`.
+- **Introdução em vídeo (pedido do Henrique, 30/12/2026):** na branch `introducao`, fora do site. Depois do preparo, ele surge numa sala branca suave, chega perto e fala por ~17 s; qualquer botão pula, e ela não se repete no "Ajustar o óculos". Falta o vídeo escolhido em `media/introducao.mp4`: sem o arquivo, o app segue direto para o menu. O primeiro teste (MAGI-2) está pronto para uso em `/mnt/project-files/introducao/introducao_app_magi2.mp4`; ele pediu refazer no Seedance 2.5 em 4K, cotado em 532 créditos (rascunho: 57). Originais, voz e prompts em `/Users/hmlopenc/Desktop/Apps/VR IOL/introducao/` no Mac Studio.
 - O MVP tem dois cenários, um por vez. O segundo ainda não foi definido nem gravado.
 
 ## Fila
@@ -40,6 +41,7 @@
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Introdução (30/12/2026, Henrique):** branco suave com sombra no chão; surgimento suave de 1 a 2 s, sem piscar; aproximação leve até tronco e cabeça; terno azul-marinho; texto e voz aprovados; eco da sala sempre sutil (o primeiro, mais forte, ficou "grotesco").
 - **Visual dos menus (30/12/2026, Henrique):** aprovou só três princípios, no menu do óculos e na tela inicial: hierarquia visual, grade de 8 pontos e escala tipográfica. Ficaram de fora vidro translúcido, luz ambiente e imagem de borda a borda; o painel segue escuro e opaco, pelo contraste. No menu: três grupos (sequência, lentes, ajuste e fim), letra 56 (antes 47 com todas as lentes) e apoio 40. Na tela inicial: letras 32, 20 e 16. Falta ver no óculos.
 - **Nomes na tela (29/12/2026, Henrique):** "Multifocal Bifocal" e "Multifocal Trifocal", com maiúscula nas duas palavras.
 - **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada, aprovada por ele no mesmo dia ("ficou ótimo"). Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.

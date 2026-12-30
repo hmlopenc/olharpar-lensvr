@@ -107,6 +107,75 @@ function mostrar(olho, tex) {
   olho.visible = true;
 }
 
+// Introdução: o Dr. Henrique surge numa sala branca suave, chega perto e fala. O vídeo tem fundo branco e é
+// multiplicado pela sala: o branco some e ficam ele e a sombra no chão (tools/introducao.py).
+const INTRO = 'media/introducao.mp4';
+const suave = (t, de, ate) => THREE.MathUtils.smoothstep(t, de, ate);
+const telaSala = Object.assign(document.createElement('canvas'), { width: 4, height: 512 });
+const cs = telaSala.getContext('2d');
+const tons = cs.createLinearGradient(0, 0, 0, 512);  // teto, horizonte e chão: claro sem ofuscar quem tem catarata
+[[0, '#d2d3d3'], [0.42, '#e0e1e0'], [0.52, '#dcdddc'], [0.68, '#cfd0d0'], [1, '#c2c4c5']].forEach(c => tons.addColorStop(...c));
+cs.fillStyle = tons;
+cs.fillRect(0, 0, 4, 512);
+const texSala = new THREE.CanvasTexture(telaSala);
+texSala.colorSpace = THREE.SRGBColorSpace;
+const sala = new THREE.Mesh(new THREE.SphereGeometry(20, 48, 48), new THREE.MeshBasicMaterial({ map: texSala, side: THREE.BackSide, dithering: true }));
+const figura = new THREE.Mesh(new THREE.PlaneGeometry(9 / 16, 1),
+  new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true }));
+figura.material.color.setScalar(1.07);  // o branco do vídeo volta da compressão um pouco abaixo de 255: sem isto, aparece o retângulo
+figura.rotation.y = -Math.PI / 2;  // de frente para o paciente, que olha para +x
+sala.visible = figura.visible = false;
+mundo.add(sala, figura);
+
+// O quadro ocupa sempre 62° na vertical, com o rosto perto da altura dos olhos. A distância acompanha a caminhada
+// do vídeo: de 3,1 m para 1,15 m, para os dois olhos também sentirem a aproximação.
+function andar(t) {
+  const d = THREE.MathUtils.lerp(3.1, 1.15, suave(t, 1.2, 9)), altura = 2 * d * Math.tan(Math.PI * 31 / 180);
+  figura.scale.setScalar(altura);
+  figura.position.set(d, -0.23 * altura, 0);
+  figura.material.opacity = suave(t, 0, 1.3);  // surge sem piscar, antes de falar
+}
+
+let apresentado = false;  // uma vez por paciente: "Ajustar o óculos" não repete
+async function introduzir(minha) {  // qualquer botão pula
+  const ativa = () => minha === rodada;
+  modo = 'intro';
+  apresentado = true;
+  const tex = await pegar(INTRO).catch(e => { console.warn(e); });  // sem a introdução, o teste das lentes segue
+  if (!tex || !ativa()) return;
+  const v = tex.image;
+  Object.assign(v, { muted: false, loop: false, currentTime: 0 });
+  figura.material.map = tex;
+  figura.material.needsUpdate = true;
+  recentralizar();
+  painel.visible = false;
+  legenda();
+  delete document.body.dataset.preparo;
+  sala.visible = true;
+  const clarear = async (de, ate, ms) => {  // a sala acende e apaga aos poucos
+    for (let t0 = performance.now(), k = 0; k < 1 && ativa(); await espera(16)) {
+      k = Math.min(1, (performance.now() - t0) / ms);
+      sala.material.color.setScalar(THREE.MathUtils.lerp(de, ate, suave(k, 0, 1)));
+    }
+  };
+  await clarear(0, 1, 1200);
+  if (!ativa()) return;
+  andar(0);
+  figura.visible = true;
+  try { await v.play(); } catch (e) { console.warn(e); return; }
+  document.body.dataset.intro = '';  // ponto de observação do teste de fumaça
+  while (ativa() && !v.ended) await espera(50);
+  if (!ativa()) return;
+  figura.visible = false;
+  await clarear(1, 0, 600);
+}
+function sairDaIntro() {
+  sala.visible = figura.visible = false;
+  figura.material.map?.image.pause();
+  figura.material.map = null;
+  delete document.body.dataset.intro;
+}
+
 // Texturas por URL (foto ou vídeo): o capítulo atual e o próximo ficam carregados, o resto é descartado (memória do celular).
 const loader = new THREE.TextureLoader();
 const cache = new Map();
@@ -278,7 +347,7 @@ function desenharMenu() {
   document.body.dataset.menu = itens[item];  // ponto de observação do teste de fumaça
 }
 
-let modo = '';   // '' (tela inicial ou sequência sem controle) · 'preparo' · 'menu' · 'ver'
+let modo = '';   // '' (tela inicial ou sequência sem controle) · 'preparo' · 'intro' · 'menu' · 'ver'
 let caps = [];   // capítulos das lentes marcadas
 let item = 0;    // linha do menu
 let atual = 0;   // capítulo à mostra
@@ -300,12 +369,14 @@ function preparar() {
   painelCom(texPreparo, 'preparo');
   pegar(caps[0].od);
   pegar(caps[0].oe);  // o primeiro capítulo carrega enquanto o paciente se ajusta
+  if (!apresentado) pegar(INTRO).catch(() => {});
   document.body.dataset.preparo = '';  // ponto de observação do teste de fumaça
   delete document.body.dataset.capitulo;
 }
 
 function abrirMenu(linha) {  // a cena continua atrás do menu
   rodada++;
+  sairDaIntro();
   item = linha;
   painelCom(texMenu, 'menu');
   desenharMenu();
@@ -318,7 +389,12 @@ function verCapitulo(i) {  // fica na lente escolhida até o próximo comando
 }
 
 function comando(c) {  // 'ok' (qualquer botão), -1 ou 1 (joystick)
-  if (modo === 'preparo') { if (c === 'ok') abrirMenu(0); }
+  if (modo === 'preparo') {
+    if (c !== 'ok') return;
+    if (apresentado) return abrirMenu(0);
+    const minha = ++rodada;
+    introduzir(minha).then(() => { if (minha === rodada) abrirMenu(0); }).catch(falhar);
+  } else if (modo === 'intro') { if (c === 'ok') abrirMenu(0); }
   else if (modo === 'menu') {
     const n = linhas().length, escolha = linhas()[item];
     if (c !== 'ok') { item = (item + c + n) % n; desenharMenu(); }
@@ -368,6 +444,7 @@ function parar() {
   rodada++;
   renderer.setAnimationLoop(null);
   for (const o of [oe, od]) { o.material.map = null; o.visible = false; }
+  sairDaIntro();
   manter([]);
   canvas.hidden = true;
   inicio.hidden = false;
@@ -410,7 +487,14 @@ async function experiencia(minha, contagem = 5) {  // todas em sequência; conta
   const ativa = () => minha === rodada;
   pegar(caps[0].od);
   pegar(caps[0].oe);  // carrega durante a contagem
+  if (contagem && !apresentado) pegar(INTRO).catch(() => {});
   for (let n = contagem; n > 0 && ativa(); n--) { legenda('Encaixe o celular no óculos', String(n)); await espera(1000); }
+  if (contagem && !apresentado && ativa()) {
+    await introduzir(minha);
+    if (!ativa()) return;
+    sairDaIntro();
+    modo = '';
+  }
   for (let i = 0; i < caps.length && ativa(); i++) {
     atual = i;
     await espera(await mostrarCapitulo(i, minha) ?? 0);
@@ -440,6 +524,7 @@ document.querySelector('#iniciar').onclick = async () => {
   try {
     caps = montar(marcadas(), dominante());
     antes = { botao: true, seta: 'no centro' };
+    apresentado = false;
     if (temXR) {
       const sessao = await navigator.xr.requestSession('immersive-vr');
       renderer.xr.setFramebufferScaleFactor(XRWebGLLayer.getNativeFramebufferScaleFactor(sessao));  // nitidez: resolução nativa da tela
@@ -450,7 +535,11 @@ document.querySelector('#iniciar').onclick = async () => {
     inicio.hidden = true;
     canvas.hidden = false;
     ajustar();
-    renderer.setAnimationLoop(() => { controle(); renderer.render(cena, camera); });
+    renderer.setAnimationLoop(() => {
+      controle();
+      if (figura.visible) andar(figura.material.map.image.currentTime);
+      renderer.render(cena, camera);
+    });
     if (lerControle()) preparar();  // com controle: preparo, e o botão abre o menu
     else await experiencia(++rodada);  // sem controle: contagem e começa sozinho
   } catch (e) {

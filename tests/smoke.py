@@ -11,12 +11,14 @@ from playwright.sync_api import sync_playwright
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else "."
 THREE_DIR = os.environ.get("THREE_DIR")
-FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao", "dominante_esq")}
+FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao", "dominante_esq", "intro")}
 # No SwiftShader cada quadro do vídeo em resolução cheia leva segundos: o teste usa cópias de 760 × 720 (mesmo campo).
 for lente in ("catarata", "monofocal", "perto"):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"livraria-{lente}.mp4"),
                     "-vf", "scale=760:720", "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, f"livraria-{lente}.mp4")],
                    check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "4", "-i", os.path.join(RAIZ, "media", "introducao.mp4"), "-vf", "scale=270:480",
+                "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, "introducao.mp4")], check=True)
 
 servidor = subprocess.Popen([sys.executable, "-m", "http.server", "8765"], cwd=RAIZ,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -32,7 +34,7 @@ def pagina(nav, w, h, vigiar=True):
     if THREE_DIR:
         p.route("https://cdn.jsdelivr.net/npm/three@*/build/*", lambda r: r.fulfill(
             path=os.path.join(THREE_DIR, r.request.url.rsplit("/", 1)[1]), content_type="text/javascript"))
-    p.route("**/media/livraria-*.mp4", lambda r: r.fulfill(path=os.path.join(SAIDA, r.request.url.rsplit("/", 1)[1])))
+    p.route("**/media/*.mp4", lambda r: r.fulfill(path=os.path.join(SAIDA, r.request.url.rsplit("/", 1)[1])))
     return p
 
 
@@ -47,6 +49,10 @@ try:
         assert "olho dominante" in pag.inner_text("#erro") and pag.is_visible("#inicio"), "sem o olho dominante não devia começar"
         pag.check("#dominante input[value=direito]")
         pag.click("#iniciar")
+        pag.wait_for_selector("body[data-intro]", timeout=60000)  # a introdução vem antes das lentes e termina sozinha
+        pag.wait_for_function("performance.now() - (window.t0 ??= performance.now()) > 2200", timeout=10000)
+        pag.screenshot(path=FOTO["intro"])
+        assert pag.get_attribute("body", "data-intro") is not None, "a foto da introdução saiu atrasada"
         for cap, fotos in (("Lente monofocal", ("video1", "video2")), ("Monovisão", ("monovisao",))):
             pag.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]', timeout=90000)
             pag.wait_for_timeout(3300)  # a legenda some depois de 3 s
@@ -87,7 +93,10 @@ try:
                                        arg=[menu, capitulo], timeout=30000)
             except Exception:
                 raise AssertionError(f"{acao}: esperado {[menu, capitulo]}, veio {vista()}")
-        aciona("aperta(1)", "Ver todas em sequência", "")
+        aciona("aperta(1)", "", "")                        # o botão do preparo leva à introdução, e outro botão a pula
+        ctrl.wait_for_selector("body[data-intro]:not([data-preparo])", timeout=30000)
+        aciona("aperta(0)", "Ver todas em sequência", "")
+        assert ctrl.get_attribute("body", "data-intro") is None, "a introdução devia parar ao ser pulada"
         aciona("empurra(1)", "Com catarata", "")
         aciona("empurra(1)", "Lente monofocal", "")
         ctrl.wait_for_timeout(1000)
@@ -104,7 +113,7 @@ try:
         aciona("empurra(1)", "Ajustar o óculos", "Monovisão")
         aciona("aperta(0)", "", "")
         assert ctrl.get_attribute("body", "data-preparo") is not None, "'Ajustar o óculos' devia voltar ao preparo"
-        aciona("aperta(0)", "Ver todas em sequência", "")
+        aciona("aperta(0)", "Ver todas em sequência", "")  # a introdução não se repete
         ctrl.evaluate("setTimeout(() => aperta(0), 700)")  # a sequência passa por todas e volta ao menu
         for cap in ("Com catarata", "Lente monofocal", "Monovisão"):
             ctrl.wait_for_selector(f'body[data-capitulo="Na livraria · {cap}"]:not([data-menu])', timeout=60000)
@@ -157,5 +166,11 @@ assert nitidez(img["monovisao"]) < 0.8 * nitidez(img["video1"]), "monovisão: OE
 esq = reduz(img["dominante_esq"].mean(-1))
 longe, perto = (np.abs(esq - reduz(vista_esperada(os.path.join(SAIDA, f"livraria-{k}.mp4"), 600, 800))).mean() for k in ("monofocal", "perto"))
 assert longe < perto, f"dominante esquerdo devia ver longe: diferença {longe:.2f} para longe, {perto:.2f} para perto"
+# Introdução: sala clara e lisa nos cantos, sem ofuscar (abaixo do branco), e o terno escuro no meio.
+sala = img["intro"].mean(-1)
+cantos = [sala[y, x] for y in (40, 360, 680) for x in (40, 1500)]
+assert 180 < min(cantos) and max(cantos) < 240 and sala[330:460, 740:805].min() < 90, f"introdução: cantos {cantos}, meio {sala[330:460, 740:805].min():.0f}"
+faixa = img["intro"][240:340].mean(0)  # acima da cabeça: do lado de fora ao lado de dentro do vídeo, por canal
+assert np.abs(faixa[560:600].mean(0) - faixa[640:700].mean(0)).max() < 1.5, "introdução: o retângulo do vídeo aparece na sala"
 assert np.abs(img["video1"] - img["video2"]).mean() > 0.1, "o vídeo não está tocando"
 print("smoke ok")
