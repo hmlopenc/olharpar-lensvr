@@ -101,6 +101,9 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 - Preparo → botão → menu, com "Ver todas em sequência", cada lente marcada, "Ajustar o óculos" e "Finalizar" (volta à tela inicial). O joystick anda, o botão escolhe.
 - Vendo uma lente: ela fica até o próximo comando; o joystick passa para a anterior ou a próxima, e o botão abre o menu com a cena atrás. No fim da sequência, volta o menu.
 - Cima e esquerda = anterior; baixo e direita = próxima, para valer com o controle em pé ou deitado. Sem controle, a sequência roda sozinha, como antes.
+- Carga (30/12/2026): do toque até a lente ou a introdução aparecer, a tela diz "Carregando…" na hora, e os toques repetidos não contam por até 8 s.
+- Leitura (30/12/2026): o controle é lido a cada 10 ms, e não só a cada quadro da tela.
+- Teste na tela inicial (30/12/2026): conta os toques desde que a tela abriu e as quedas de conexão. Apertar 20 vezes tem de dar 20.
 
 **Vídeo (`tools/video.py`)**
 - Origem: o `.insv` da X6 traz as duas lentes em fluxos separados (3840 × 3840, HEVC 10 bits, 29,97 fps). Usa-se só a lente da frente (fluxo 0), sem costura: ela cobre ~194° no quadro. Projeção equidistante calibrada pela sobreposição com a lente de trás: 19,75 px/grau, centro (1919; 1920).
