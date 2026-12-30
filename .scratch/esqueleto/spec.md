@@ -81,7 +81,7 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 **Sequência**
 - Cena por cena: primeiro o dia com todas as lentes selecionadas, depois a noite com as mesmas lentes. A catarata abre cada cena.
 - Ordem fixa (mantida em 23/10/2026): catarata, monofocal, EDOF, multifocal bifocal, multifocal trifocal, tórica (dois tempos: sem correção e corrigida), monovisão.
-- 15 s por capítulo de foto; o de vídeo dura o vídeo (10 s). O parâmetro `?s=` na URL encurta todos para testar. Quando houver narração, o capítulo dura o áudio. Nome do capítulo nos primeiros segundos.
+- 15 s por capítulo de foto; o de vídeo dura o vídeo (10 s). O parâmetro `?s=` na URL encurta todos para testar. Com narração, o capítulo dura o vídeo ou a fala, o que for mais longo. Nome do capítulo nos primeiros segundos.
 - Tela inicial (04/11/2026), vista sem o óculos: a funcionária marca as lentes indicadas (catarata sempre incluída, todas marcadas por padrão, sem escolha de cena) e testa o controle, que aparece ao vivo (botão apertado ou solto, direção do joystick). Entrar no VR pede um toque em Iniciar, porque o Chrome exige um toque.
 - Controle do óculos: SC-B03 no modo GAME, lido pela Gamepad API do navegador (ele não tem modo mouse). Com controle, o VR abre na tela de preparo, presa à cabeça: o paciente encaixa o óculos, gira o ajuste dos olhos até ver uma imagem só e o de foco até as letras menores ficarem nítidas, e começa com qualquer botão. Para o próximo paciente, sai-se do VR pelo X ou pelo voltar do Android. (Depois do preparo vem o menu, descrito acima.)
 - Sem controle: contagem de 5 s e começa sozinho; no fim volta à tela inicial.

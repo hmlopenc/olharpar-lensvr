@@ -27,7 +27,7 @@
 
 ## Em voo
 - **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
-- **Narração (pedido do Henrique, 29/12/2026):** uma por lente, com o clone da voz dele, dentro dos 10 s de cada vídeo, e o som da livraria ao fundo (o do próprio vídeo; se tiver ruído demais, outro da internet). Textos: Claude escreve, ele aprova. **Parada:** o cartão com os textos foi dispensado por ele, sem aprovar nem recusar, antes da divisão da multifocal. Nada foi gerado; não reapresentar o cartão, só retomar quando ele falar da narração. A voz sai pelo Nexus, na via expressa: quadro `vr-iol`, cards e textos em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`. Configuração lida no card VR-01: voz Lebzin, modelo `eleven_v4`.
+- **Narração (pedido do Henrique, 29/12/2026):** branch `narracao`, fora do site. Os textos são dele (mensagem de 29/12, 23h45, no chat do projeto) e o som ambiente foi aprovado por ele. Prontas: 7 vozes, geradas pelo Nexus no card VR-02 (quadro `vr-iol`; 374 créditos). **Falta a Tórica:** no texto dele, "melhorando a alta da imagem" parece erro de digitação, e a palavra certa foi perguntada. Depois: card VR-03 com `voz_torica_v001.mp3`, `tools/audio.sh`, testes e merge. O `node --test` falha até esse arquivo existir, de propósito. Originais em `/mnt/project-files/narracao/` e no Mac, em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`.
 - O MVP tem dois cenários, um por vez. O segundo ainda não foi definido nem gravado.
 
 ## Fila
@@ -40,6 +40,7 @@
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Som (29/12/2026, Henrique):** a fala da lente toca uma vez ao abrir a lente, com o ambiente da própria gravação (28,3 a 61,3 s do vídeo original) em laço por baixo, 18 LU mais baixo. O menu cala a fala e mantém o ambiente; o preparo e o Finalizar calam tudo. Na sequência, a lente não troca no meio da fala. A fala da Trifocal promete pontos negativos "logo mais": ainda não existe essa parte no app.
 - **Visual dos menus (30/12/2026, Henrique):** aprovou só três princípios, no menu do óculos e na tela inicial: hierarquia visual, grade de 8 pontos e escala tipográfica. Ficaram de fora vidro translúcido, luz ambiente e imagem de borda a borda; o painel segue escuro e opaco, pelo contraste. No menu: três grupos (sequência, lentes, ajuste e fim), letra 56 (antes 47 com todas as lentes) e apoio 40. Na tela inicial: letras 32, 20 e 16. Falta ver no óculos.
 - **Nomes na tela (29/12/2026, Henrique):** "Multifocal Bifocal" e "Multifocal Trifocal", com maiúscula nas duas palavras.
 - **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada, aprovada por ele no mesmo dia ("ficou ótimo"). Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.

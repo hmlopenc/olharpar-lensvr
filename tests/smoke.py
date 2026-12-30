@@ -92,18 +92,27 @@ try:
         aciona("empurra(1)", "Lente monofocal", "")
         ctrl.wait_for_timeout(1000)
         ctrl.screenshot(path=os.path.join(SAIDA, "smoke-menu.png"))  # para revisão visual do menu
+        som = lambda: ctrl.evaluate("[document.body.dataset.voz ?? '', document.body.dataset.ambiente ?? '']")
+        AMBIENTE = "media/ambiente-livraria.mp3"
+        assert som() == ["", ""], f"som antes da primeira lente: {som()}"
         aciona("aperta(0)", "", "Lente monofocal")
-        ctrl.wait_for_timeout(2500)
+        ctrl.wait_for_selector(f'body[data-voz="media/voz-monofocal.mp3"][data-ambiente="{AMBIENTE}"]', timeout=5000)
+        ctrl.wait_for_selector("body:not([data-voz])", timeout=15000)  # a fala tocou até o fim, uma vez só
+        ctrl.wait_for_timeout(1000)
+        assert som() == ["", AMBIENTE], f"depois da fala, só o ambiente: {som()}"
         assert vista() == ["", "Na livraria · Lente monofocal"], "a lente escolhida devia ficar até o próximo comando"
         aciona("empurra(1)", "", "Monovisão")              # troca de lente sem abrir o menu
         ctrl.wait_for_timeout(4000)
+        assert som() == ["media/voz-monovisao.mp3", AMBIENTE], som()
         ctrl.screenshot(path=FOTO["dominante_esq"])        # dominante esquerdo: o olho à mostra (o esquerdo) vê longe
         aciona("empurra(1)", "", "Com catarata")           # depois da última, volta à primeira
         aciona("empurra(-1)", "", "Monovisão")
         aciona("aperta(0)", "Monovisão", "Monovisão")      # o menu abre na lente à mostra, com a cena atrás
+        assert som() == ["", AMBIENTE], f"o menu devia calar a fala e manter o ambiente: {som()}"
         aciona("empurra(1)", "Ajustar o óculos", "Monovisão")
         aciona("aperta(0)", "", "")
         assert ctrl.get_attribute("body", "data-preparo") is not None, "'Ajustar o óculos' devia voltar ao preparo"
+        assert som() == ["", ""], f"o preparo devia ficar em silêncio: {som()}"
         aciona("aperta(0)", "Ver todas em sequência", "")
         ctrl.evaluate("setTimeout(() => aperta(0), 700)")  # a sequência passa por todas e volta ao menu
         for cap in ("Com catarata", "Lente monofocal", "Monovisão"):
@@ -113,6 +122,7 @@ try:
         aciona("empurra(-1)", "Finalizar", "Monovisão")    # a última linha fica a um passo para cima da primeira
         aciona("aperta(0)", "", "")
         assert ctrl.is_visible("#inicio"), "'Finalizar' devia voltar à tela inicial"
+        assert som() == ["", ""], f"'Finalizar' devia calar tudo: {som()}"
         # Falha visível: sem as imagens, volta à tela inicial com o motivo escrito (no celular não há console).
         ruim = pagina(nav, 800, 600, vigiar=False)
         ruim.route("**/media/*", lambda r: r.fulfill(status=404, body="sem imagem"))
