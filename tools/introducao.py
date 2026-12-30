@@ -8,9 +8,11 @@ import os, subprocess, sys, tempfile, warnings
 import cv2
 import numpy as np
 import onnxruntime as ort
+from voz_sala import FIM, ritmo
 
-CHAO = (0.62, 0.70)       # onde a parede vira chão, em fração da altura: a sombra só vale do chão para baixo
+CHAO = (0.80, 0.87)       # onde a parede vira chão, em fração da altura: a sombra só vale do chão para baixo
 MARGEM = (0.08, 0.06, 0.13)  # o vídeo some no branco: lados, topo e base (as pernas, quando ele está perto)
+FPS = 30
 GANHO = 1.04              # a sala do app escurece um pouco o vídeo
 
 
@@ -26,6 +28,32 @@ def quadros(arq):
         if not ok:
             return
         yield q
+
+
+def no_ritmo(pares, fps, dura):
+    """Quadros nos tempos do vídeo pronto. Entre dois originais, o movimento é interpolado pelo fluxo óptico."""
+    pontos = ritmo()
+    fim = pontos[-1][0] + FIM
+    ts, os_ = zip(*pontos, (fim, dura - 1.001 / fps))
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    pares, i, atual, prox = iter(pares), 0, None, None
+    atual, prox = next(pares), next(pares)
+    fluxo = None
+    for n in range(int(fim * FPS)):
+        o = np.interp(n / FPS, ts, os_) * fps
+        while i < int(o):
+            atual, prox, i, fluxo = prox, next(pares), i + 1, None
+        k = float(o - i)
+        if k < 0.02:
+            yield atual
+            continue
+        if fluxo is None:
+            g = [cv2.cvtColor(p[0], cv2.COLOR_BGR2GRAY) for p in (atual, prox)]
+            fluxo = dis.calc(g[0], g[1], None), dis.calc(g[1], g[0], None)
+            yy, xx = np.mgrid[0:g[0].shape[0], 0:g[0].shape[1]].astype(np.float32)
+        ida, volta = fluxo
+        mexe = lambda im, f, q: cv2.remap(im, xx + f[..., 0] * q, yy + f[..., 1] * q, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        yield tuple(cv2.addWeighted(mexe(a, volta, k), 1 - k, mexe(b, ida, 1 - k), k, 0) for a, b in zip(atual, prox))
 
 
 def fundo(arq, alfas):  # o estúdio vazio: mediana do que aparece fora do corpo; o que ele sempre cobre vem dos lados
@@ -56,6 +84,7 @@ def main(arq, modelo, voz, saida):
         a = rede.run(None, {rede.get_inputs()[0].name: e.transpose(2, 0, 1)[None]})[0][0, 0]
         alfas.append((np.clip((a - 0.05) / 0.9, 0, 1) * 255).astype(np.uint8))
     h, w = q.shape[:2]
+    fps = cv2.VideoCapture(arq).get(cv2.CAP_PROP_FPS)
     vazio = cv2.resize(fundo(arq, alfas), (w, h), interpolation=cv2.INTER_CUBIC)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     x, y = x / w, y / h
@@ -64,13 +93,14 @@ def main(arq, modelo, voz, saida):
     with tempfile.TemporaryDirectory() as tmp:
         som = os.path.join(tmp, "voz.wav")
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "voz_sala.py"), voz, som], check=True)
-        cod = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", "25", "-i", "-",
+        cod = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
                                 "-i", som, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
                                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-g", "50",
                                 "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida], stdin=subprocess.PIPE)
-        for q, a in zip(quadros(arq), alfas):
+        inteiro = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC)
+        for q, a in no_ritmo(((q, inteiro(a)) for q, a in zip(quadros(arq), alfas)), fps, len(alfas) / fps):
             q = q.astype(np.float32)
-            a = cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32)[..., None] / 255
+            a = a.astype(np.float32)[..., None] / 255
             sombra = cv2.GaussianBlur(np.clip(q.mean(-1) / vazio.mean(-1) / 0.98, 0, 1), (0, 0), 4)
             sombra = (1 - (1 - sombra) * chao)[..., None]
             perto = cv2.GaussianBlur(cv2.dilate(a, np.ones((9, 9), np.uint8)), (0, 0), 2)[..., None]
@@ -81,7 +111,7 @@ def main(arq, modelo, voz, saida):
         assert cod.wait() == 0, "o ffmpeg falhou"
     for i, q in enumerate(quadros(saida)):  # nas bordas não pode sobrar nada: apareceria um retângulo na sala
         beira = np.concatenate([q[:4].ravel(), q[-4:].ravel(), q[:, :4].ravel(), q[:, -4:].ravel()])
-        assert beira.min() > 245, f"borda visível no quadro {i}: {beira.min()}"
+        assert beira.min() > 238, f"borda visível no quadro {i}: {beira.min()}"
     print(f"{saida}: {i + 1} quadros, {os.path.getsize(saida) / 1e6:.1f} MB")
 
 

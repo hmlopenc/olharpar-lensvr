@@ -50,7 +50,7 @@ try:
         pag.check("#dominante input[value=direito]")
         pag.click("#iniciar")
         pag.wait_for_selector("body[data-intro]", timeout=60000)  # a introdução vem antes das lentes e termina sozinha
-        pag.wait_for_function("performance.now() - (window.t0 ??= performance.now()) > 2200", timeout=10000)
+        pag.wait_for_timeout(2200)
         pag.screenshot(path=FOTO["intro"])
         assert pag.get_attribute("body", "data-intro") is not None, "a foto da introdução saiu atrasada"
         for cap, fotos in (("Lente monofocal", ("video1", "video2")), ("Monovisão", ("monovisao",))):
