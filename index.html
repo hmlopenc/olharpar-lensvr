@@ -153,6 +153,7 @@ async function introduzir(minha) {  // qualquer botão pula
   figura.material.map = tex;
   figura.material.needsUpdate = true;
   recentralizar();
+  carregando = 0;
   painel.visible = false;
   legenda();
   delete document.body.dataset.preparo;
@@ -290,16 +291,6 @@ function lerControle() {  // null sem controle; os botões 12 a 15 são o direci
   };
 }
 
-// Teste do controle na tela inicial, ao vivo: a funcionária confere antes de entregar o óculos.
-const teste = document.querySelector('#teste');
-(function testar() {
-  const c = lerControle();
-  const t = c ? `Controle conectado · botão ${c.botao ? 'apertado' : 'solto'} · joystick ${c.seta}`
-              : 'Ligue o controle no modo GAME e aperte um botão.';
-  if (!inicio.hidden && teste.textContent !== t) teste.textContent = t;
-  requestAnimationFrame(testar);
-})();
-
 // Tela de preparo, presa à cabeça: o paciente encaixa o óculos, gira o ajuste dos olhos (distância pupilar)
 // e o de foco olhando as letras, e começa com o botão do controle.
 const telaPreparo = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
@@ -322,15 +313,18 @@ for (const [px, letras] of [[64, 'Z H S'], [46, 'D K N V'], [34, 'C R O H S'], [
   cp.font = `700 ${px}px system-ui, sans-serif`;
   cp.fillText(letras, 512, linha);
 }
-cp.fillStyle = '#2f80ed';
-cp.beginPath();
-cp.roundRect(192, 860, 640, 112, 28);
-cp.fill();
-cp.fillStyle = '#fff';
-cp.font = '700 52px system-ui, sans-serif';
-cp.fillText('Aperte o botão', 512, 916);
 const texPreparo = new THREE.CanvasTexture(telaPreparo);
 texPreparo.colorSpace = THREE.SRGBColorSpace;
+function botaoPreparo(texto) {
+  cp.fillStyle = '#2f80ed';
+  cp.beginPath();
+  cp.roundRect(192, 860, 640, 112, 28);
+  cp.fill();
+  cp.fillStyle = '#fff';
+  cp.font = '700 52px system-ui, sans-serif';
+  cp.fillText(texto, 512, 916);
+  texPreparo.needsUpdate = true;
+}
 const painel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texPreparo, transparent: true, depthTest: false }));  // ~44° a 2,5 m: letra grande para quem ainda tem catarata
 painel.position.set(0, 0, -2.5);
 painel.renderOrder = 1;
@@ -377,7 +371,7 @@ function desenharMenu() {
     }
     cm.fillStyle = ajuste && i !== item ? '#c3ced8' : '#fff';
     cm.font = `${i === item || i === 0 ? 700 : 500} 56px system-ui, sans-serif`;
-    cm.fillText(t, 512, y + LINHA / 2, 880);
+    cm.fillText(i === item && carregando ? CARREGANDO : t, 512, y + LINHA / 2, 880);
     y += LINHA;
   });
   texMenu.needsUpdate = true;
@@ -390,10 +384,23 @@ let item = 0;    // linha do menu
 let atual = 0;   // capítulo à mostra
 let antes = { botao: true, seta: 'no centro' };  // começa "apertado": um botão que já estava seguro não conta
 
+// Entre o toque e a lente (ou a introdução) aparecer há a carga do vídeo. A tela diz "Carregando…" na hora, e os toques
+// repetidos não contam: antes, o segundo cancelava a escolha, e parecia que o controle falhava. Passados 8 s, o botão
+// volta a valer, para uma rede parada não prender o paciente.
+const CARREGANDO = 'Carregando…';
+let carregando = 0;  // quando a carga começou; 0 = nada carregando
+function aguardar(nome) {
+  carregando = performance.now();
+  if (modo === 'preparo') botaoPreparo(CARREGANDO);
+  else if (modo === 'menu') desenharMenu();
+  else legenda(CARREGANDO, nome);
+}
+
 function painelCom(tex, novoModo) {
   modo = novoModo;
   painel.material.map = tex;
   painel.scale.y = tex.image.height / 1024;
+  carregando = 0;
   painel.visible = true;
   legenda();
   delete document.body.dataset.preparo;
@@ -406,6 +413,7 @@ function preparar() {
   calar('voz');
   calar('ambiente');
   painelCom(texPreparo, 'preparo');
+  botaoPreparo('Aperte o botão');
   pegar(caps[0].od);
   pegar(caps[0].oe);  // o primeiro capítulo carrega enquanto o paciente se ajusta
   if (!apresentado) pegar(INTRO).catch(() => {});
@@ -423,22 +431,25 @@ function abrirMenu(linha) {  // a cena e o som da livraria continuam atrás do m
 }
 
 function verCapitulo(i) {  // fica na lente escolhida até o próximo comando
+  aguardar(caps[i].nome);
   modo = 'ver';
   atual = i;
   mostrarCapitulo(i, ++rodada).catch(falhar);
 }
 
 function comando(c) {  // 'ok' (qualquer botão), -1 ou 1 (joystick)
+  if (carregando && performance.now() - carregando < 8000) return;
   if (modo === 'preparo') {
     if (c !== 'ok') return;
     if (apresentado) return abrirMenu(0);
+    aguardar();
     const minha = ++rodada;
     introduzir(minha).then(() => { if (minha === rodada) abrirMenu(0); }).catch(falhar);
   } else if (modo === 'intro') { if (c === 'ok') abrirMenu(0); }
   else if (modo === 'menu') {
     const n = linhas().length, escolha = linhas()[item];
     if (c !== 'ok') { item = (item + c + n) % n; desenharMenu(); }
-    else if (escolha === TODAS) { modo = 'ver'; experiencia(++rodada, 0).catch(falhar); }
+    else if (escolha === TODAS) { aguardar(); modo = 'ver'; experiencia(++rodada, 0).catch(falhar); }
     else if (escolha === AJUSTAR) preparar();
     else if (escolha === FINALIZAR) finalizar();
     else verCapitulo(item - 1);
@@ -451,12 +462,25 @@ function comando(c) {  // 'ok' (qualquer botão), -1 ou 1 (joystick)
 // Para cima ou para a esquerda = anterior; para baixo ou para a direita = próxima. Assim vale com o controle
 // na mão em pé ou deitado.
 const PASSO = { '↑': -1, '←': -1, '↓': 1, '→': 1 };
-function controle() {  // a cada quadro: só conta a mudança, segurar não repete
-  const c = lerControle() ?? { botao: false, seta: 'no centro' };
-  if (c.botao && !antes.botao) comando('ok');
-  if (c.seta !== antes.seta && antes.seta === 'no centro') comando(PASSO[c.seta]);
+// Só conta a mudança: segurar não repete. Na tela inicial, os toques vão para o teste ao vivo: a funcionária aperta 20
+// vezes e confere se deu 20. Se faltar, o toque se perdeu antes de chegar ao app (controle ou Bluetooth).
+const teste = document.querySelector('#teste');
+let toques = 0, quedas = 0;
+addEventListener('gamepaddisconnected', () => { quedas++; });
+function controle() {
+  const lido = lerControle(), c = lido ?? { botao: false, seta: 'no centro' };
+  const novos = [];
+  if (c.botao && !antes.botao) novos.push('ok');
+  if (c.seta !== antes.seta && antes.seta === 'no centro') novos.push(PASSO[c.seta]);
   antes = c;
+  novos.forEach(comando);
+  if (inicio.hidden) { toques = 0; return; }
+  toques += novos.length;
+  const t = (lido ? `Controle conectado · toques: ${toques} · botão ${c.botao ? 'apertado' : 'solto'} · joystick ${c.seta}`
+                  : 'Ligue o controle no modo GAME e aperte um botão.') + (quedas ? ` · a conexão caiu ${quedas}x` : '');
+  if (teste.textContent !== t) teste.textContent = t;
 }
+setInterval(controle, 10);  // fora do quadro da tela: com a imagem lenta, um toque rápido caía entre dois quadros e sumia
 
 const frente = new THREE.Vector3();
 function recentralizar() {  // gira o mundo para que o centro da imagem (+x) fique na direção atual da cabeça
@@ -492,6 +516,7 @@ function parar() {
   inicio.hidden = false;
   legenda();
   modo = '';
+  carregando = 0;
   painel.visible = false;
   delete document.body.dataset.preparo;
   delete document.body.dataset.menu;
@@ -513,6 +538,7 @@ async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nad
   await Promise.all(videos.map(v => v.play().catch(e => { if (ativa()) throw e; })));  // os dois olhos juntos (monovisão)
   if (!ativa()) return;  // outro comando pode ter chegado enquanto o vídeo começava
   if (primeira) recentralizar();
+  carregando = 0;
   painel.visible = false;  // o painel fica à mostra até a cena estar pronta
   delete document.body.dataset.menu;
   manter([c.od, c.oe, prox.od, prox.oe]);
@@ -569,7 +595,6 @@ document.querySelector('#iniciar').onclick = async () => {
   }
   try {
     caps = montar(marcadas(), dominante());
-    antes = { botao: true, seta: 'no centro' };
     apresentado = false;
     som ??= new AudioContext();
     som.resume();
@@ -585,7 +610,7 @@ document.querySelector('#iniciar').onclick = async () => {
     canvas.hidden = false;
     ajustar();
     renderer.setAnimationLoop(() => {
-      controle();
+      controle();  // também aqui, caso o navegador atrase os temporizadores dentro do VR
       if (figura.visible) andar(figura.material.map.image.currentTime);
       renderer.render(cena, camera);
     });

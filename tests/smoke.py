@@ -71,7 +71,7 @@ try:
         ctrl.goto("http://localhost:8765/?s=2")
         for lente in ("edof", "bifocal", "trifocal", "torica"):
             ctrl.uncheck(f"#lentes input[value={lente}]")
-        for acao, texto in (("", "botão solto · joystick no centro"), ("aperta(0)", "botão apertado"), ("empurra(-1)", "joystick ↑")):
+        for acao, texto in (("", "toques: 0 · botão solto · joystick no centro"), ("aperta(0)", "toques: 1 · botão apertado"), ("empurra(-1)", "toques: 2 · botão solto · joystick ↑")):
             if acao:
                 ctrl.evaluate(acao)
             ctrl.wait_for_function(f"document.querySelector('#teste').textContent.includes('{texto}')", timeout=10000)
@@ -104,7 +104,19 @@ try:
         som = lambda: ctrl.evaluate("[document.body.dataset.voz ?? '', document.body.dataset.ambiente ?? '']")
         AMBIENTE = "media/ambiente-livraria.mp3"
         assert som() == ["", ""], f"som antes da primeira lente: {som()}"
-        aciona("aperta(0)", "", "Lente monofocal")
+        # Toque repetido com a lente ainda carregando: não pode cancelar a escolha.
+        presos = []
+        segura = lambda r: presos.append(r)
+        ctrl.route("**/media/livraria-monofocal.mp4", segura)
+        for _ in range(2):
+            ctrl.evaluate("aperta(0)")
+            ctrl.wait_for_timeout(1000)
+        assert presos and vista() == ["Lente monofocal", ""], f"carregando: {len(presos)} pedidos, {vista()}"
+        ctrl.screenshot(path=os.path.join(SAIDA, "smoke-carregando.png"))  # para revisão visual do aviso
+        ctrl.unroute("**/media/livraria-monofocal.mp4", segura)
+        for r in presos:
+            r.fulfill(path=os.path.join(SAIDA, "livraria-monofocal.mp4"))
+        ctrl.wait_for_selector('body[data-capitulo="Na livraria · Lente monofocal"]:not([data-menu])', timeout=30000)
         ctrl.wait_for_selector(f'body[data-voz="media/voz-monofocal.mp3"][data-ambiente="{AMBIENTE}"]', timeout=5000)
         ctrl.wait_for_selector("body:not([data-voz])", timeout=15000)  # a fala tocou até o fim, uma vez só
         ctrl.wait_for_timeout(1000)
