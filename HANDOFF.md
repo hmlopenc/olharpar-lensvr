@@ -40,6 +40,7 @@
 Está no `CLAUDE.md`, que vale para todo thread.
 
 ## Decisões
+- **Visual dos menus (30/12/2026, Henrique):** aprovou só três princípios, no menu do óculos e na tela inicial: hierarquia visual, grade de 8 pontos e escala tipográfica. Ficaram de fora vidro translúcido, luz ambiente e imagem de borda a borda; o painel segue escuro e opaco, pelo contraste. No menu: três grupos (sequência, lentes, ajuste e fim), letra 56 (antes 47 com todas as lentes) e apoio 40. Na tela inicial: letras 32, 20 e 16. Falta ver no óculos.
 - **Nomes na tela (29/12/2026, Henrique):** "Multifocal Bifocal" e "Multifocal Trifocal", com maiúscula nas duas palavras.
 - **Multifocal em duas (29/12/2026, Henrique):** "Bifocal boa no longe e perto. Trifocal boa no longe, intermediario e perto." A trifocal é a multifocal de antes (arquivo `multifocal`); a bifocal tem focos em 0 e 2,5 D, meia luz em cada, aprovada por ele no mesmo dia ("ficou ótimo"). Comparação em `/mnt/project-files/livraria/bifocal-e-trifocal.jpg`.
 - **Monovisão (29/12/2026, Henrique):** antes de começar, escolhe-se o olho dominante. Ele fica sempre para longe; o não dominante lê o computador e o celular nítidos. Vale no lugar do olho esquerdo fixo e dos −2,50 D de 01/11/2026.

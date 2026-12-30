@@ -5,21 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Simulador de Lentes · OlharPar</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; color: #f2f2f2; font: 18px/1.4 system-ui, sans-serif; overflow: hidden; }
-  #inicio { display: grid; place-content: center; gap: 20px; height: 100%; padding: 24px; box-sizing: border-box;
-            background: #10161c; text-align: center; overflow-y: auto; }
+  /* Espaços em múltiplos de 8. Três tamanhos de letra: 32 (título), 20 (o que se lê e se toca) e 16 (apoio). */
+  html, body { margin: 0; height: 100%; background: #000; color: #f2f2f2; font: 20px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #inicio { display: grid; grid-template-columns: minmax(0, 440px); place-content: safe center center; gap: 24px; height: 100%;
+            padding: 24px 16px; box-sizing: border-box; background: #10161c; overflow-y: auto; }
   #inicio[hidden], canvas[hidden] { display: none !important; }  /* o three.js põe display: block direto no canvas */
-  h1 { margin: 0; font-size: 26px; font-weight: 600; }
-  fieldset { display: grid; gap: 4px; margin: 0; padding: 12px 16px; border: 1px solid #33414e; border-radius: 12px; text-align: left; }
-  legend { padding: 0 6px; color: #a9b7c4; font-size: 15px; }
-  label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 20px; }
-  .lado { display: flex; gap: 32px; }
+  h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 700; }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; font-weight: 600; }
+  .apoio { margin: 0; color: #a9b7c4; font-size: 16px; line-height: 24px; }
+  .opcoes { margin-top: 8px; padding: 0 16px; border-radius: 16px; background: #1b252e; }
+  label { display: flex; align-items: center; gap: 16px; min-height: 48px; }
+  label + label { border-top: 1px solid #2c3944; }
+  .lado { display: grid; grid-template-columns: 1fr 1fr; }
+  .lado label + label { border: 0; }
   fieldset[hidden] { display: none; }
-  input[type=checkbox], input[type=radio] { width: 26px; height: 26px; accent-color: #2f80ed; }
-  button { font: inherit; font-weight: 600; min-height: 56px; padding: 16px 32px; border: 0; border-radius: 12px; background: #2f80ed; color: #fff; }
-  .aviso { margin: 0; max-width: 22em; color: #a9b7c4; font-size: 15px; }
-  #erro { margin: 0; max-width: 22em; color: #ff9b8f; }
-  #teste { display: flex; align-items: center; min-height: 48px; margin: 0; font-size: 20px; }
+  input[type=checkbox], input[type=radio] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #2f80ed; }
+  button { font: inherit; font-weight: 700; min-height: 64px; border: 0; border-radius: 16px; background: #2f80ed; color: #fff; }
+  #teste { margin: 0; }
+  #erro { margin: 0; color: #ff9b8f; }
   canvas { display: block; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" } }</script>
@@ -28,17 +32,21 @@
 <main id="inicio">
   <h1>Simulador de Lentes</h1>
   <fieldset id="lentes">
-    <legend>Lentes indicadas para o paciente (a catarata abre sempre)</legend>
-    <label><input type="checkbox" value="monofocal" checked> Monofocal</label>
-    <label><input type="checkbox" value="edof" checked> EDOF</label>
-    <label><input type="checkbox" value="bifocal" checked> Multifocal Bifocal</label>
-    <label><input type="checkbox" value="trifocal" checked> Multifocal Trifocal</label>
-    <label><input type="checkbox" value="torica" checked> Tórica</label>
-    <label><input type="checkbox" value="monovisao" checked> Monovisão</label>
+    <legend>Lentes indicadas</legend>
+    <p class="apoio">A catarata abre sempre.</p>
+    <div class="opcoes">
+      <label><input type="checkbox" value="monofocal" checked> Monofocal</label>
+      <label><input type="checkbox" value="edof" checked> EDOF</label>
+      <label><input type="checkbox" value="bifocal" checked> Multifocal Bifocal</label>
+      <label><input type="checkbox" value="trifocal" checked> Multifocal Trifocal</label>
+      <label><input type="checkbox" value="torica" checked> Tórica</label>
+      <label><input type="checkbox" value="monovisao" checked> Monovisão</label>
+    </div>
   </fieldset>
   <fieldset id="dominante">
-    <legend>Olho dominante (monovisão: ele fica para longe)</legend>
-    <div class="lado">
+    <legend>Olho dominante</legend>
+    <p class="apoio">Na monovisão, ele fica para longe.</p>
+    <div class="opcoes lado">
       <label><input type="radio" name="dominante" value="direito"> Direito</label>
       <label><input type="radio" name="dominante" value="esquerdo"> Esquerdo</label>
     </div>
@@ -47,9 +55,9 @@
     <legend>Teste do controle</legend>
     <p id="teste">Ligue o controle no modo GAME e aperte um botão.</p>
   </fieldset>
-  <button id="iniciar">Iniciar</button>
   <p id="erro" role="alert" hidden></p>
-  <p class="aviso">Simulação ilustrativa. Os resultados variam de pessoa para pessoa.</p>
+  <button id="iniciar">Iniciar</button>
+  <p class="apoio">Simulação ilustrativa. Os resultados variam de pessoa para pessoa.</p>
 </main>
 <script type="module">
 import * as THREE from 'three';
@@ -224,36 +232,47 @@ painel.visible = false;
 camera.add(painel);
 
 // Menu de lentes, no lugar do preparo: o joystick anda na lista e o botão escolhe.
-const telaMenu = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
+const telaMenu = Object.assign(document.createElement('canvas'), { width: 1024, height: 1104 });  // cabe com todas as lentes (11 linhas)
 const cm = telaMenu.getContext('2d');
 const texMenu = new THREE.CanvasTexture(telaMenu);
 texMenu.colorSpace = THREE.SRGBColorSpace;
 const [TODAS, AJUSTAR, FINALIZAR] = ['Ver todas em sequência', 'Ajustar o óculos', 'Finalizar'];
 const linhas = () => [TODAS, ...caps.map(c => c.nome), AJUSTAR, FINALIZAR];
 
+// Três grupos separados por um traço: a sequência, as lentes e, mais apagado, o que não é lente. Medidas em múltiplos
+// de 8 e dois tamanhos de letra, 56 e 40. Com menos lentes, o painel encolhe e a letra não muda.
 function desenharMenu() {
-  const itens = linhas(), passo = 860 / itens.length;
-  cm.clearRect(0, 0, 1024, 1024);
+  const itens = linhas(), LINHA = 80, VAO = 40, TOPO = 104;
+  const altura = TOPO + LINHA * itens.length + 2 * VAO + 40;
+  const y0 = (telaMenu.height - altura) / 2;
+  cm.clearRect(0, 0, 1024, telaMenu.height);
   cm.fillStyle = '#10161c';
   cm.beginPath();
-  cm.roundRect(0, 0, 1024, 1024, 48);
+  cm.roundRect(0, y0, 1024, altura, 48);
   cm.fill();
   cm.textAlign = 'center';
   cm.textBaseline = 'middle';
   cm.fillStyle = '#a9b7c4';
   cm.font = '500 40px system-ui, sans-serif';
-  cm.fillText('Joystick: escolher  ·  Botão: ver', 512, 70, 940);
+  cm.fillText('Joystick: escolher  ·  Botão: ver', 512, y0 + 64, 928);
+  let y = y0 + TOPO;
   itens.forEach((t, i) => {
-    const y = 130 + passo * (i + 0.5);
+    const ajuste = i >= itens.length - 2;
+    if (i === 1 || i === itens.length - 2) {
+      cm.fillStyle = '#3d4c59';
+      cm.fillRect(48, y + VAO / 2 - 1, 928, 2);
+      y += VAO;
+    }
     if (i === item) {
       cm.fillStyle = '#2f80ed';
       cm.beginPath();
-      cm.roundRect(48, y - passo / 2 + 4, 928, passo - 8, 24);
+      cm.roundRect(48, y, 928, LINHA, 24);
       cm.fill();
     }
-    cm.fillStyle = '#fff';
-    cm.font = `${i === item ? 700 : 500} ${Math.min(60, passo * 0.6)}px system-ui, sans-serif`;
-    cm.fillText(t, 512, y, 880);
+    cm.fillStyle = ajuste && i !== item ? '#c3ced8' : '#fff';
+    cm.font = `${i === item || i === 0 ? 700 : 500} 56px system-ui, sans-serif`;
+    cm.fillText(t, 512, y + LINHA / 2, 880);
+    y += LINHA;
   });
   texMenu.needsUpdate = true;
   document.body.dataset.menu = itens[item];  // ponto de observação do teste de fumaça
@@ -268,6 +287,7 @@ let antes = { botao: true, seta: 'no centro' };  // começa "apertado": um botã
 function painelCom(tex, novoModo) {
   modo = novoModo;
   painel.material.map = tex;
+  painel.scale.y = tex.image.height / 1024;
   painel.visible = true;
   legenda();
   delete document.body.dataset.preparo;

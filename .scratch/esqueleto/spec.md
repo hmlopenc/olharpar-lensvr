@@ -97,6 +97,7 @@ Valores iniciais, aprovados pelo Dr. Henrique em 23/10/2026 como ponto de partid
 - Com a monovisão marcada, a tela inicial pede o olho dominante, direito ou esquerdo, e não começa sem ele. Nenhum lado vem marcado, para não projetar o olho errado por descuido. O dominante recebe a imagem de longe, e o outro, a de computador e celular.
 
 **Menu pelo controle (29/12/2026)**
+- Visual (30/12/2026, ok do Henrique): três grupos separados por um traço (Ver todas; lentes; Ajustar e Finalizar, mais apagados), linhas de 80 e letras de 56 e 40 num painel de 1024 de largura (~44°), escuro e opaco. Com menos lentes, o painel encolhe e a letra não muda.
 - Preparo → botão → menu, com "Ver todas em sequência", cada lente marcada, "Ajustar o óculos" e "Finalizar" (volta à tela inicial). O joystick anda, o botão escolhe.
 - Vendo uma lente: ela fica até o próximo comando; o joystick passa para a anterior ou a próxima, e o botão abre o menu com a cena atrás. No fim da sequência, volta o menu.
 - Cima e esquerda = anterior; baixo e direita = próxima, para valer com o controle em pé ou deitado. Sem controle, a sequência roda sozinha, como antes.
