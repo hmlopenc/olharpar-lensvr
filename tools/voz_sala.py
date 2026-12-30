@@ -1,12 +1,15 @@
-"""Põe a voz da introdução numa sala ampla: começa longe (mais eco, mais baixa, menos agudo) e chega perto.
+"""Voz da introdução: encaixa cada frase na boca do vídeo e põe um som de sala sutil, de longe para perto.
 
-Uso: python3 tools/voz_sala.py <voz.mp3> <saida.wav> [eco, padrão 1.0]
-A saída tem 1,5 s de silêncio antes da fala, como o áudio que guiou o vídeo.
+Uso: python3 tools/voz_sala.py <voz.mp3> <saida.wav> [eco, padrão 1.0; 0 = sem eco]
 """
 import subprocess, sys
 import numpy as np
 
-SR, ANTES, DEPOIS = 48000, 1.5, 1.5
+SR = 48000
+DURA = 19.28           # do vídeo introducao_video_v001
+# O modelo de vídeo falou o texto em outro ritmo: início de cada trecho na voz e no vídeo, em segundos.
+TRECHOS = [(0.05, 1.37), (3.53, 4.90), (6.72, 8.52), (9.62, 11.68), (12.44, 14.89), (15.41, 18.11)]
+FOLGA = 0.06           # corta um pouco antes de cada trecho, na pausa
 ANDA = (1.5, 9.0)      # começo e fim da caminhada no vídeo, em segundos
 RT60 = 0.45            # sala com pouco eco: o Henrique achou 1,0 s "grotesco" (30/12/2026)
 DIRETO = (-4.0, 0.0)   # voz direta, em dB: longe, perto
@@ -40,7 +43,11 @@ def sala(semente):  # resposta da sala num ouvido: reflexões das paredes e caud
 
 
 def processar(voz, eco=1.0):
-    x = np.concatenate([np.zeros(int(SR * ANTES)), voz, np.zeros(int(SR * DEPOIS))])
+    x = np.zeros(int(SR * DURA))
+    cortes = [max(0, int(SR * (a - FOLGA))) for a, _ in TRECHOS] + [len(voz)]
+    for (a, b), i, j in zip(TRECHOS, cortes, cortes[1:]):
+        k = int(SR * (b - a)) + i
+        x[k:k + j - i] += voz[i:j]
     t = np.arange(len(x)) / SR
     k = np.clip((t - ANDA[0]) / (ANDA[1] - ANDA[0]), 0, 1)
     k = k * k * (3 - 2 * k)  # 0 = longe, 1 = perto, sem solavanco
@@ -55,8 +62,8 @@ if __name__ == "__main__":
     voz = ler(sys.argv[1])
     y = processar(voz, float(sys.argv[3]) if len(sys.argv) > 3 else 1.0)
     rms = lambda a, b: 20 * np.log10(np.sqrt(np.mean(y[int(a * SR):int(b * SR)] ** 2)))
-    assert np.abs(y).max() < 0.9 and np.abs(y[:int(1.4 * SR)]).max() < 1e-6, "estourou ou soou antes da fala"
+    assert np.abs(y).max() < 0.9 and np.abs(y[:int(1.2 * SR)]).max() < 1e-6, "estourou ou soou antes da fala"
     assert rms(10, 13) - rms(1.6, 4.5) > 2, "a voz devia crescer ao chegar perto"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", sys.argv[2]],
                    input=y.astype(np.float32).tobytes(), check=True)
-    print(f"{len(y) / SR:.2f} s · longe {rms(1.6, 4.5):.1f} dB · perto {rms(10, 13):.1f} dB · eco nas pausas {rms(17.68, 17.85):.1f} dB")
+    print(f"{len(y) / SR:.2f} s · longe {rms(1.6, 4.5):.1f} dB · perto {rms(10, 13):.1f} dB · eco nas pausas {rms(18.95, 19.1):.1f} dB")
