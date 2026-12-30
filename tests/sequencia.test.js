@@ -34,5 +34,6 @@ test('todas as lentes marcadas: 8 capítulos, todos com o vídeo em media/', asy
   const geradas = new Set(readdirSync(new URL('../media/', import.meta.url)).map(f => `media/${f}`));
   const caps = montar(Object.keys(LENTES));
   assert.equal(caps.length, 8);
-  for (const c of caps) assert.ok(geradas.has(c.od) && geradas.has(c.oe), `${c.od} / ${c.oe}`);
+  for (const c of caps) assert.ok([c.od, c.oe, c.voz].every(a => geradas.has(a)), `${c.od} / ${c.oe} / ${c.voz}`);
+  assert.equal(new Set(caps.map(c => c.voz)).size, 8);  // cada lente com a sua fala
 });

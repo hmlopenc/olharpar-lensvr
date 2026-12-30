@@ -73,7 +73,7 @@ def processar(voz, eco=1.0):
     direto = (filtro(x, 9000) * (1 - k) + x * k) * db(DIRETO)
     y = np.stack([direto + eco * db(ECO) * convolver(x, sala(s)) for s in (1, 2)], 1)  # um eco por ouvido: abre o espaço
     fim = np.clip((t[-1] - t) / 0.3, 0, 1)[:, None]
-    return y * fim * (0.89 / np.abs(y).max())
+    return y * fim * (0.505 / np.abs(y).max())  # dá -16 LUFS, o volume das falas das lentes (tools/audio.sh)
 
 
 if __name__ == "__main__":

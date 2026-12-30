@@ -207,6 +207,38 @@ function manter(urls) {
   }
 }
 
+// Som: a narração da lente à mostra e, por baixo e bem baixo, o ambiente da livraria em laço. O volume de cada um já
+// vem no arquivo (tools/audio.sh). O Chrome só toca som depois de um toque na página: o de Iniciar.
+// Falha no som não para o teste das lentes: fica só o aviso no console.
+const AMBIENTE = 'media/ambiente-livraria.mp3';
+const sons = new Map();
+let som, tocando = {};  // tocando: { voz, ambiente }
+function pegarSom(url) {
+  if (!sons.has(url)) sons.set(url, fetch(url).then(r => {
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r.arrayBuffer();
+  }).then(b => som.decodeAudioData(b)).catch(e => { console.warn(e); }));
+  return sons.get(url);
+}
+function calar(qual) {
+  tocando[qual]?.stop();
+  delete tocando[qual];
+  delete document.body.dataset[qual];
+}
+async function tocar(qual, url, ativa) {  // devolve a duração em ms
+  const buffer = await pegarSom(url);
+  if (!buffer || !ativa()) return 0;
+  calar(qual);
+  const f = tocando[qual] = new AudioBufferSourceNode(som, { buffer });
+  // o ambiente tem 1 s de sobra em cada ponta: a volta cai longe do silêncio que o MP3 põe nas bordas
+  if (qual === 'ambiente') Object.assign(f, { loop: true, loopStart: 1, loopEnd: 31 });
+  f.onended = () => { if (tocando[qual] === f) calar(qual); };
+  f.connect(som.destination);
+  f.start(qual === 'voz' ? som.currentTime + 0.4 : 0);
+  document.body.dataset[qual] = url;  // ponto de observação do teste de fumaça
+  return buffer.duration * 1000 + 400;
+}
+
 // Legenda em 3D presa à cabeça (no VR não existe HTML sobreposto). Até duas linhas: a de cima menor.
 const tela = Object.assign(document.createElement('canvas'), { width: 1024, height: 256 });
 const ctx = tela.getContext('2d');
@@ -371,6 +403,8 @@ function painelCom(tex, novoModo) {
 function preparar() {
   rodada++;  // a sequência em andamento, se houver, para
   oe.visible = od.visible = false;  // fundo escuro, sem cena
+  calar('voz');
+  calar('ambiente');
   painelCom(texPreparo, 'preparo');
   pegar(caps[0].od);
   pegar(caps[0].oe);  // o primeiro capítulo carrega enquanto o paciente se ajusta
@@ -379,9 +413,10 @@ function preparar() {
   delete document.body.dataset.capitulo;
 }
 
-function abrirMenu(linha) {  // a cena continua atrás do menu
+function abrirMenu(linha) {  // a cena e o som da livraria continuam atrás do menu
   rodada++;
   sairDaIntro();
+  calar('voz');
   item = linha;
   painelCom(texMenu, 'menu');
   desenharMenu();
@@ -451,6 +486,8 @@ function parar() {
   for (const o of [oe, od]) { o.material.map = null; o.visible = false; }
   sairDaIntro();
   manter([]);
+  calar('voz');
+  calar('ambiente');
   canvas.hidden = true;
   inicio.hidden = false;
   legenda();
@@ -467,6 +504,7 @@ async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nad
   const c = caps[i], prox = caps[(i + 1) % caps.length];
   const [tOD, tOE] = await Promise.all([pegar(c.od), pegar(c.oe)]);
   if (!ativa()) return;
+  calar('voz');  // a da lente anterior
   const primeira = !od.visible;  // vindo do escuro (início ou preparo)
   mostrar(od, tOD);
   mostrar(oe, tOE);
@@ -483,7 +521,10 @@ async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nad
   pegar(prox.oe);
   document.body.dataset.capitulo = `${c.cena} · ${c.nome}`;  // ponto de observação do teste de fumaça
   legenda(c.cena, c.nome);
-  const ms = videos.length && !PARAM_S ? videos[0].duration * 1000 : SEG * 1000;
+  if (!tocando.ambiente) tocar('ambiente', AMBIENTE, () => ativa() && !tocando.ambiente);
+  const fala = await tocar('voz', c.voz, ativa);
+  if (!ativa()) return;
+  const ms = PARAM_S ? SEG * 1000 : Math.max(videos.length ? videos[0].duration * 1000 : SEG * 1000, fala + 500);  // a lente não troca no meio da fala
   espera(Math.min(3000, ms / 2)).then(() => { if (ativa()) legenda(); });
   return ms;
 }
@@ -530,6 +571,9 @@ document.querySelector('#iniciar').onclick = async () => {
     caps = montar(marcadas(), dominante());
     antes = { botao: true, seta: 'no centro' };
     apresentado = false;
+    som ??= new AudioContext();
+    som.resume();
+    [AMBIENTE, ...caps.map(c => c.voz)].forEach(pegarSom);
     if (temXR) {
       const sessao = await navigator.xr.requestSession('immersive-vr');
       renderer.xr.setFramebufferScaleFactor(XRWebGLLayer.getNativeFramebufferScaleFactor(sessao));  // nitidez: resolução nativa da tela
