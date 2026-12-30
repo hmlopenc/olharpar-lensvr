@@ -120,7 +120,7 @@ cs.fillRect(0, 0, 4, 512);
 const texSala = new THREE.CanvasTexture(telaSala);
 texSala.colorSpace = THREE.SRGBColorSpace;
 const sala = new THREE.Mesh(new THREE.SphereGeometry(20, 48, 48), new THREE.MeshBasicMaterial({ map: texSala, side: THREE.BackSide, dithering: true }));
-const figura = new THREE.Mesh(new THREE.PlaneGeometry(9 / 16, 1),
+const figura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
   new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true }));
 // O branco do vídeo volta da compressão um pouco abaixo de 255: sem este ajuste, aparece o retângulo na sala.
 figura.material.onBeforeCompile = sh => {
@@ -131,12 +131,13 @@ figura.rotation.y = -Math.PI / 2;  // de frente para o paciente, que olha para +
 sala.visible = figura.visible = false;
 mundo.add(sala, figura);
 
-// O quadro ocupa sempre 62° na vertical, com o rosto perto da altura dos olhos. A distância acompanha a caminhada
-// do vídeo: de 2,3 m para 1,15 m, para os dois olhos também sentirem a aproximação.
+// O quadro ocupa sempre 52° na vertical: o corpo inteiro cabe na vista de quem olha para a frente. A distância
+// acompanha a caminhada do vídeo, de 3,4 m para 2 m, para os dois olhos também sentirem a aproximação.
 function andar(t) {
-  const d = THREE.MathUtils.lerp(2.3, 1.15, suave(t, 1.2, 7.8)), altura = 2 * d * Math.tan(Math.PI * 31 / 180);
-  figura.scale.setScalar(altura);
-  figura.position.set(d, -0.28 * altura, 0);
+  const v = figura.material.map.image;
+  const d = THREE.MathUtils.lerp(3.4, 2, suave(t, 1.2, 5.6)), altura = 2 * d * Math.tan(Math.PI * 26 / 180);
+  figura.scale.set(altura * v.videoWidth / v.videoHeight, altura, 1);
+  figura.position.set(d, -0.12 * altura, 0);  // a cabeça a 18° acima dos olhos do paciente e os sapatos a 30° abaixo
   figura.material.opacity = suave(t, 0, 1.3);  // surge sem piscar, antes de falar
 }
 

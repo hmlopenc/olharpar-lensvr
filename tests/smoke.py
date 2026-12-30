@@ -17,7 +17,7 @@ for lente in ("catarata", "monofocal", "perto"):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"livraria-{lente}.mp4"),
                     "-vf", "scale=760:720", "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, f"livraria-{lente}.mp4")],
                    check=True)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "4", "-i", os.path.join(RAIZ, "media", "introducao.mp4"), "-vf", "scale=270:480",
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "4", "-i", os.path.join(RAIZ, "media", "introducao.mp4"), "-vf", "scale=270:-2",
                 "-c:v", "libx264", "-preset", "veryfast", os.path.join(SAIDA, "introducao.mp4")], check=True)
 
 servidor = subprocess.Popen([sys.executable, "-m", "http.server", "8765"], cwd=RAIZ,

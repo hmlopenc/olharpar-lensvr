@@ -10,8 +10,8 @@ import numpy as np
 import onnxruntime as ort
 from voz_sala import FIM, ritmo
 
-CHAO = (0.80, 0.87)       # onde a parede vira chão, em fração da altura: a sombra só vale do chão para baixo
-MARGEM = (0.08, 0.06, 0.13)  # o vídeo some no branco: lados, topo e base (as pernas, quando ele está perto)
+CHAO = (0.585, 0.66)       # onde a parede vira chão, em fração da altura: a sombra só vale do chão para baixo
+MARGEM = (0.08, 0.03, 0.035)  # o vídeo some no branco: lados, topo e base (estreita, para não apagar os sapatos)
 FPS = 30
 GANHO = 1.04              # a sala do app escurece um pouco o vídeo
 

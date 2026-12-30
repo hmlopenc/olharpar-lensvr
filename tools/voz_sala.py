@@ -7,13 +7,13 @@ import numpy as np
 
 SR = 48000
 # O modelo de vídeo fala o texto em outro ritmo que a voz aprovada. Cada trecho, em segundos:
-# (início na voz, duração na voz, início no vídeo original, duração no vídeo original). Medidos no introducao_video_v002.
-TRECHOS = [(0.05, 3.21, 4.18, 2.84), (3.53, 2.98, 7.16, 2.52), (6.72, 2.76, 9.89, 2.40),
-           (9.62, 2.61, 12.55, 2.50), (12.44, 2.73, 15.41, 2.52), (15.41, 0.73, 18.27, 0.60)]
+# (início na voz, duração na voz, início no vídeo original, duração no vídeo original). Medidos no introducao_video_v003.
+TRECHOS = [(0.05, 3.21, 1.67, 3.30), (3.53, 2.98, 5.20, 3.01), (6.72, 2.73, 8.70, 2.86),
+           (9.62, 2.61, 11.90, 2.60), (12.44, 2.73, 14.71, 2.42), (15.41, 0.73, 17.42, 0.73)]
 ANTES, FIM = 1.5, 0.9  # ele em pé antes de falar; sorriso no fim
 PAUSA = 0.9            # andamento da imagem entre os trechos: perto do que ela tem na fala, para não dar tranco
 FOLGA = 0.06           # corta a voz um pouco antes de cada trecho, na pausa
-ANDA = (1.5, 7.5)      # começo e fim da caminhada no vídeo pronto, em segundos
+ANDA = (1.5, 5.3)      # começo e fim da caminhada no vídeo pronto, em segundos
 
 
 def ritmo():

@@ -14,7 +14,7 @@ O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-l
 - `tools/bake.py [folha.jpg]`: fotos da noite e folha de contato, em ~1 min. Na primeira vez, baixa o HDR de dl.polyhaven.org.
 - `tools/video.py <trecho.mp4> 2.0 10 [folha.jpg]`: vídeos da livraria e folha de contato, em ~1h.
 - `tools/livraria.py`: o que é próprio desse cenário antes da óptica: troca a tela do celular (rastreio da mão) e desfoca o rosto da pessoa ao fundo. O `video.py` o chama. Na primeira vez, baixa o modelo de profundidade de huggingface.co. O vídeo de origem não está no repositório (veja `HANDOFF.md`, "Caminhos").
-- `tools/introducao.py` e `tools/voz_sala.py`: preparam o vídeo da introdução (`media/introducao.mp4`): fundo do estúdio trocado por branco, voz encaixada na boca e eco sutil. Vídeo novo pede medir de novo os `TRECHOS` e a `DURA` em `voz_sala.py`.
+- `tools/introducao.py` e `tools/voz_sala.py`: preparam o vídeo da introdução (`media/introducao.mp4`): fundo do estúdio trocado por branco, voz encaixada na boca e eco sutil. Vídeo novo pede medir de novo os `TRECHOS` e o `ANDA` em `voz_sala.py`. Antes deles, `tools/sapato.py` completa o sapato que sai pela base do vídeo atual.
 - `media/`: `livraria-*.mp4` (HEVC 3800 × 3600, tag `hvc1`) é o que o app usa. `dia-*.mp4` e `noite-*.jpg` são dos cenários antigos, fora do app desde 29/12/2026.
 - `tests/smoke.py`: teste de fumaça da página (Playwright e Chromium headless).
 
