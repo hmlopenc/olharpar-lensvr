@@ -27,7 +27,7 @@
 
 ## Em voo
 - **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
-- **Narração (pedido do Henrique, 29/12/2026):** branch `narracao`, fora do site. Os textos são dele (mensagem de 29/12, 23h45, no chat do projeto) e o som ambiente foi aprovado por ele. Prontas: 7 vozes, geradas pelo Nexus no card VR-02 (quadro `vr-iol`; 374 créditos). **Falta a Tórica:** no texto dele, "melhorando a alta da imagem" parece erro de digitação, e a palavra certa foi perguntada. Depois: card VR-03 com `voz_torica_v001.mp3`, `tools/audio.sh`, testes e merge. O `node --test` falha até esse arquivo existir, de propósito. Originais em `/mnt/project-files/narracao/` e no Mac, em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`.
+- **Narração (pedido do Henrique, 29/12/2026):** no ar, com as 8 falas e o som da livraria. Os textos são dele; as vozes saíram pelo Nexus nos cards VR-02 e VR-03 (quadro `vr-iol`; 418 créditos do ElevenLabs), e o ambiente foi aprovado por ele. Falta ele ouvir no óculos: naturalidade, volume da voz e do ambiente. Originais em `/mnt/project-files/narracao/` e no Mac, em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`.
 - O MVP tem dois cenários, um por vez. O segundo ainda não foi definido nem gravado.
 
 ## Fila
