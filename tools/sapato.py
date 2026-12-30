@@ -2,7 +2,7 @@
 
 Uso: python3 tools/sapato.py <original.mp4> <completo.mp4>   (depois, tools/introducao.py com o completo)
 O sapato vem do último quadro em que aparece inteiro e segue o cadarço, quadro a quadro. As medidas abaixo são do
-introducao_video_v003 em 480 x 854 e crescem com a resolução. Precisa de numpy e opencv-python-headless. Leva ~20 s.
+introducao_video_v003 em 480 x 854 e crescem com a resolução. Precisa de numpy e opencv-python-headless. Leva ~10 s; em 4K, alguns minutos.
 """
 import subprocess, sys
 import cv2
@@ -21,47 +21,53 @@ def couro(q):  # marrom ou escuro; o chão é cinza-claro
 
 def solas(tela, h, e, livre):
     """A sola encosta na última linha e termina reta: arredonda a ponta em poucas linhas abaixo dela."""
-    linha = (tela[h - 2].mean(-1) < 125) & livre
+    linha = (tela[h - round(2 * e)].mean(-1) < 125) & livre
     n, rot, st, _ = cv2.connectedComponentsWithStats(linha.astype(np.uint8)[None])
     for x, _, larg, _, _ in st[1:]:
         if larg < 6 * e:
             continue
         a, alto = np.zeros(tela.shape[:2], np.float32), 3 * e
-        cv2.ellipse(a, (round((x + larg / 2) * 16), (h - 2) * 16), (round(larg * 8), round(alto * 16)), 0, 0, 180, 1, -1, cv2.LINE_AA, 4)
-        a[:h - 2] = 0
-        a = cv2.GaussianBlur(a, (0, 0), 0.6 * e) * (np.arange(len(a)) >= h - 2)[:, None]
+        cv2.ellipse(a, (round((x + larg / 2) * 16), round((h - 2 * e) * 16)), (round(larg * 8), round(alto * 16)), 0, 0, 180, 1, -1, cv2.LINE_AA, 4)
+        a[:h - round(2 * e)] = 0
+        a = cv2.GaussianBlur(a, (0, 0), 0.6 * e) * (np.arange(len(a)) >= h - round(2 * e))[:, None]
         tela = tela * (1 - a[..., None]) + np.float32([28, 30, 38]) * a[..., None]
     return tela
 
 
-def main(arq, saida):
-    todos = list(quadros(arq))
-    h, w = todos[0].shape[:2]
-    e = h / 854
-    x0, x1, y0, y1 = (round(v * e) for v in CADARCO)
-    ref, mais = todos[INTEIRO], 2 * round(CRESCE * e / 2)
+def main(arq, saida):  # duas passadas, sem guardar o vídeo na memória: em 4K seriam 11 GB
+    r = None
+    for i, q in enumerate(quadros(arq)):
+        if r is None:
+            h, w = q.shape[:2]
+            e = h / 854
+            r = min(e, 2)   # o rastreio usa no máximo o dobro das medidas de base
+            peq = lambda q, x0, x1, y0, y1: cv2.resize(q[round(y0 * e):round(y1 * e), round(x0 * e):round(x1 * e)],
+                                                       (round((x1 - x0) * r), round((y1 - y0) * r)), interpolation=cv2.INTER_AREA)
+            (x0, x1, y0, y1), passo = CADARCO, []
+        if i == INTEIRO:
+            ref, alvo = q, peq(q, *CADARCO)
+        if i >= INTEIRO + 4:
+            jan = peq(q, x0 - 20, x1 + 30, y0 - 20, 854)
+            def nota(s):
+                c = cv2.matchTemplate(jan, cv2.resize(alvo, None, fx=s, fy=s), cv2.TM_CCOEFF_NORMED)
+                _, v, _, p = cv2.minMaxLoc(c)
+                return v, s, (p[0] / r - 20) * e, (p[1] / r - 20) * e
+            passo.append(max(nota(s) for s in np.arange(0.92, 1.021, 0.02)))
+    passo = np.array(passo)
+    assert passo[:, 0].min() > 0.8, f"perdi o cadarço: {passo[:, 0].min():.2f}"
+    # caminho do cadarço: tamanho e posição, alisados
+    liso = np.stack([np.convolve(np.pad(c, 4, "edge"), np.hanning(11)[1:-1] / np.hanning(11).sum(), "valid") for c in passo[:, 1:].T], 1)
+    x0, y0, mais = x0 * e, y0 * e, 2 * round(CRESCE * e / 2)
     ref = solas(np.concatenate([ref, np.repeat(ref[-1:] * 0 + 200, mais, 0)]).astype(np.float32), h, e, np.ones(w, bool)).astype(np.uint8)
     m = couro(ref)
     m[:round(SAPATO[2] * e)] = m[:, :round(SAPATO[0] * e)] = m[:, round(SAPATO[1] * e):] = False
     n, rot, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8))
-    m = cv2.morphologyEx((rot == 1 + st[1:, 4].argmax()).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    m = cv2.morphologyEx((rot == 1 + st[1:, 4].argmax()).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((round(5 * e) | 1,) * 2, np.uint8))
     m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.7 * e)
-    # caminho do cadarço: posição e tamanho, alisados
-    passo = []
-    for q in todos[INTEIRO + 4:]:
-        jan = q[y0 - round(20 * e):, x0 - round(20 * e):x1 + round(30 * e)]
-        def nota(s):
-            r = cv2.matchTemplate(jan, cv2.resize(ref[y0:y1, x0:x1], None, fx=s, fy=s), cv2.TM_CCOEFF_NORMED)
-            _, v, _, p = cv2.minMaxLoc(r)
-            return v, s, p[0] - round(20 * e), p[1] - round(20 * e)
-        passo.append(max(nota(s) for s in np.arange(0.92, 1.021, 0.02)))
-    passo = np.array(passo)
-    assert passo[:, 0].min() > 0.8, f"perdi o cadarço: {passo[:, 0].min():.2f}"
-    liso = np.stack([np.convolve(np.pad(c, 4, "edge"), np.hanning(11)[1:-1] / np.hanning(11).sum(), "valid") for c in passo[:, 1:].T], 1)
     cod = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h + mais}", "-r", "24", "-i", "-",
                             "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-pix_fmt", "yuv420p", saida], stdin=subprocess.PIPE)
     xs = np.arange(w)
-    for i, q in enumerate(todos):
+    for i, q in enumerate(quadros(arq)):
         base = q[h - round(3 * e):].astype(np.float32).mean(0)  # o chão novo repete a última linha, sem os sapatos
         pe = cv2.dilate(couro(q[h - round(6 * e):]).any(0).astype(np.uint8)[None], np.ones((1, round(9 * e) | 1), np.uint8))[0] > 0
         for c in range(3):

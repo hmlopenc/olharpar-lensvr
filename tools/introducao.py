@@ -2,9 +2,11 @@
 
 Uso: python3 tools/introducao.py <original.mp4> <modnet.onnx> <voz.mp3> media/introducao.mp4
 O modelo de recorte vem de https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx (Apache 2.0, 26 MB).
-Precisa de numpy, opencv-python-headless e onnxruntime. Leva ~4 min. A sombra no chão fica; a da parede some.
+Precisa de numpy, opencv-python-headless e onnxruntime. Leva ~4 min no rascunho e bem mais em 4K. Sai em HEVC, como os vídeos da livraria. A sombra no chão fica; a da parede some.
 """
 import os, subprocess, sys, tempfile, warnings
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 import cv2
 import numpy as np
 import onnxruntime as ort
@@ -48,9 +50,11 @@ def no_ritmo(pares, fps, dura):
             yield atual
             continue
         if fluxo is None:
-            g = [cv2.cvtColor(p[0], cv2.COLOR_BGR2GRAY) for p in (atual, prox)]
-            fluxo = dis.calc(g[0], g[1], None), dis.calc(g[1], g[0], None)
-            yy, xx = np.mgrid[0:g[0].shape[0], 0:g[0].shape[1]].astype(np.float32)
+            h, w = atual[0].shape[:2]
+            p = max(1, w / 720)  # o fluxo é medido em até 720 de largura e ampliado: em 4K, direto, levaria horas
+            g = [cv2.resize(cv2.cvtColor(q[0], cv2.COLOR_BGR2GRAY), (round(w / p), round(h / p)), interpolation=cv2.INTER_AREA) for q in (atual, prox)]
+            fluxo = [cv2.resize(dis.calc(a, b, None) * p, (w, h)) for a, b in (g, g[::-1])]
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         ida, volta = fluxo
         mexe = lambda im, f, q: cv2.remap(im, xx + f[..., 0] * q, yy + f[..., 1] * q, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         yield tuple(cv2.addWeighted(mexe(a, volta, k), 1 - k, mexe(b, ida, 1 - k), k, 0) for a, b in zip(atual, prox))
@@ -94,19 +98,30 @@ def main(arq, modelo, voz, saida):
         som = os.path.join(tmp, "voz.wav")
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "voz_sala.py"), voz, som], check=True)
         cod = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
-                                "-i", som, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
-                                "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-g", "50",
-                                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida], stdin=subprocess.PIPE)
+                                "-i", som, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx265", "-preset", "fast", "-crf", "20",
+                                "-tag:v", "hvc1", "-x265-params", "log-level=error:keyint=60", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+                                "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", saida],
+                               stdin=subprocess.PIPE)
         inteiro = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC)
-        for q, a in no_ritmo(((q, inteiro(a)) for q, a in zip(quadros(arq), alfas)), fps, len(alfas) / fps):
+        e = w / 480  # as medidas em pixels são do rascunho de 480 de largura
+        claro, lado = vazio.mean(-1), round(9 * e) | 1
+
+        def limpar(par):
+            q, a = par
             q = q.astype(np.float32)
             a = a.astype(np.float32)[..., None] / 255
-            sombra = cv2.GaussianBlur(np.clip(q.mean(-1) / vazio.mean(-1) / 0.98, 0, 1), (0, 0), 4)
+            sombra = cv2.GaussianBlur(np.clip(q.mean(-1) / claro / 0.98, 0, 1), (0, 0), 4 * e)
             sombra = (1 - (1 - sombra) * chao)[..., None]
-            perto = cv2.GaussianBlur(cv2.dilate(a, np.ones((9, 9), np.uint8)), (0, 0), 2)[..., None]
+            perto = cv2.GaussianBlur(cv2.dilate(a, np.ones((lado, lado), np.uint8)), (0, 0), 2 * e)[..., None]
             novo = GANHO * (q - (1 - a) * vazio) * perto + (1 - a) * 255 * sombra  # tira o creme da borda do recorte e põe branco
             novo = 255 - (255 - np.clip(novo, 0, 255)) * borda
-            cod.stdin.write(np.round(novo).astype(np.uint8).tobytes())
+            return np.round(novo).astype(np.uint8).tobytes()
+
+        prontos = no_ritmo(((q, inteiro(a)) for q, a in zip(quadros(arq), alfas)), fps, len(alfas) / fps)
+        with ThreadPoolExecutor(4) as fila:
+            while lote := list(islice(prontos, 4)):  # de 4 em 4, para o vídeo em 4K caber na memória
+                for b in fila.map(limpar, lote):
+                    cod.stdin.write(b)
         cod.stdin.close()
         assert cod.wait() == 0, "o ffmpeg falhou"
     for i, q in enumerate(quadros(saida)):  # nas bordas não pode sobrar nada: apareceria um retângulo na sala
