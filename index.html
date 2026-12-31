@@ -58,13 +58,15 @@
   <p id="erro" role="alert" hidden></p>
   <button id="iniciar">Iniciar</button>
   <p class="apoio">Simulação ilustrativa. Os resultados variam de pessoa para pessoa.</p>
+  <p class="apoio" id="versao"></p>
 </main>
 <script type="module">
 import * as THREE from 'three';
 import { montar } from './sequencia.js';
 
 const PARAM_S = new URLSearchParams(location.search).get('s');  // ?s=2 encurta os capítulos para testar
-const SEG = Number(PARAM_S) || 20;  // cada lente na sequência: a fala (até ~9 s) e tempo para olhar; o vídeo repete em laço
+const SEG = Number(PARAM_S) || 30;  // cada lente na sequência: a fala (até ~9 s) e tempo para olhar; o vídeo repete em laço
+const ANTES = 2, DEPOIS = 10;  // segundos de cena antes da fala e, no mínimo, depois dela
 
 // WebXR nativo: no Chrome Android o Cardboard cuida da cabeça, do estéreo e da distorção das lentes do óculos.
 const renderer = new THREE.WebGLRenderer();
@@ -235,9 +237,10 @@ async function tocar(qual, url, ativa) {  // devolve a duração em ms
   if (qual === 'ambiente') Object.assign(f, { loop: true, loopStart: 1, loopEnd: 31 });
   f.onended = () => { if (tocando[qual] === f) calar(qual); };
   f.connect(som.destination);
-  f.start(qual === 'voz' ? som.currentTime + 0.4 : 0);
+  const atraso = qual === 'voz' ? ANTES : 0;  // a fala espera a troca de lente, que é quando o celular mais trabalha
+  f.start(som.currentTime + atraso);
   document.body.dataset[qual] = url;  // ponto de observação do teste de fumaça
-  return buffer.duration * 1000 + 400;
+  return (buffer.duration + atraso) * 1000;
 }
 
 // Legenda em 3D presa à cabeça (no VR não existe HTML sobreposto). Até duas linhas: a de cima menor.
@@ -522,6 +525,7 @@ function parar() {
   delete document.body.dataset.menu;
   delete document.body.dataset.capitulo;
   trava?.release();
+  mostrarVersao();
 }
 
 async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nada se outro comando chegou antes
@@ -550,7 +554,7 @@ async function mostrarCapitulo(i, minha) {  // devolve a duração em ms, ou nad
   if (!tocando.ambiente) tocar('ambiente', AMBIENTE, () => ativa() && !tocando.ambiente);
   const fala = await tocar('voz', c.voz, ativa);
   if (!ativa()) return;
-  const ms = PARAM_S ? SEG * 1000 : Math.max(SEG * 1000, fala + 500);  // a lente não troca no meio da fala
+  const ms = PARAM_S ? SEG * 1000 : Math.max(SEG, fala / 1000 + DEPOIS) * 1000;  // a lente não troca no meio nem logo depois da fala
   espera(Math.min(3000, ms / 2)).then(() => { if (ativa()) legenda(); });
   return ms;
 }
@@ -596,7 +600,7 @@ document.querySelector('#iniciar').onclick = async () => {
   try {
     caps = montar(marcadas(), dominante());
     apresentado = false;
-    som ??= new AudioContext();
+    som ??= new AudioContext({ latencyHint: 0.2 });  // reserva de 0,2 s: o padrão (~10 ms) falha quando os vídeos ocupam o celular
     som.resume();
     [AMBIENTE, ...caps.map(c => c.voz)].forEach(pegarSom);
     if (temXR) {
@@ -622,6 +626,26 @@ document.querySelector('#iniciar').onclick = async () => {
 };
 
 addEventListener('resize', ajustar);
+
+// O Chrome do celular reabre a aba com a página que guardou, e o paciente via uma versão antiga. Na tela inicial, a
+// página pergunta ao site se há versão mais nova e se recarrega: uma vez por versão, para nunca ficar em círculo.
+async function atualizar() {
+  const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).catch(() => {});
+  const nova = r?.headers.get('last-modified');
+  if (!nova || inicio.hidden || !(new Date(nova) > new Date(document.lastModified)) || sessionStorage.versao === nova) return;
+  sessionStorage.versao = nova;
+  location.reload();
+}
+// Versão no aparelho e, depois de um teste, as falhas de som que o próprio Chrome contou desde que a página abriu.
+function mostrarVersao() {
+  const data = new Date(document.lastModified).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const s = som?.playbackStats;
+  document.querySelector('#versao').textContent = `Versão de ${data} · ${SEG} s por lente`
+    + (s ? ` · falhas de som: ${s.underrunEvents} (${s.underrunDuration.toFixed(1)} s)` : '');
+}
+mostrarVersao();
+atualizar();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
 </script>
 </body>
 </html>

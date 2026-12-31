@@ -152,6 +152,34 @@ try:
         aciona("aperta(0)", "", "")
         assert ctrl.is_visible("#inicio"), "'Finalizar' devia voltar à tela inicial"
         assert som() == ["", ""], f"'Finalizar' devia calar tudo: {som()}"
+        # Tempo de cada lente, sem o atalho ?s: 30 s na tela, a fala inteira e pelo menos 10 s de cena depois dela.
+        ritmo = pagina(nav, 320, 240)
+        ritmo.add_init_script("""window.marcas = {}; addEventListener('DOMContentLoaded', () => new MutationObserver(() => {
+            for (const k of ['capitulo', 'voz']) if (k in document.body.dataset) marcas[k] ??= performance.now();
+              else if (marcas[k]) marcas[k + 'Fim'] ??= performance.now(); }).observe(document.body, { attributes: true }));""")
+        ritmo.goto("http://localhost:8765/")
+        assert "30 s por lente" in ritmo.inner_text("#versao"), ritmo.inner_text("#versao")
+        for lente in ("monofocal", "edof", "bifocal", "trifocal", "torica", "monovisao"):
+            ritmo.uncheck(f"#lentes input[value={lente}]")
+        ritmo.click("#iniciar")
+        ritmo.wait_for_function("marcas.capituloFim", timeout=90000)
+        m = {k: v / 1000 for k, v in ritmo.evaluate("marcas").items()}
+        lente, fala, sobra = m["capituloFim"] - m["capitulo"], m["vozFim"] - m["voz"], m["capituloFim"] - m["vozFim"]
+        assert 29.5 < lente < 32 and fala > 10 and sobra > 10, f"lente {lente:.1f} s, fala {fala:.1f} s, depois {sobra:.1f} s"
+        assert "falhas de som: 0" in ritmo.inner_text("#versao"), ritmo.inner_text("#versao")
+        ritmo.close()
+        # Página antiga guardada no celular: recarrega uma vez ao saber da nova, e não fica em círculo se ela não vier.
+        velha, cargas = pagina(nav, 320, 240), []
+        def servir(r):
+            novo = r.request.method == "HEAD"
+            novo or cargas.append(1)
+            r.fulfill(path=os.path.join(RAIZ, "index.html"), content_type="text/html",
+                      headers={"last-modified": f"Thu, 31 Dec 2026 0{2 if novo else 1}:00:00 GMT"})
+        velha.route("http://localhost:8765/", servir)
+        velha.goto("http://localhost:8765/")
+        velha.wait_for_timeout(3000)
+        assert len(cargas) == 2, f"a página antiga devia recarregar uma vez só: {len(cargas)} cargas"
+        velha.close()
         # Falha visível: sem as imagens, volta à tela inicial com o motivo escrito (no celular não há console).
         ruim = pagina(nav, 800, 600, vigiar=False)
         ruim.route("**/media/*", lambda r: r.fulfill(status=404, body="sem imagem"))

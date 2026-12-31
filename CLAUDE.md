@@ -22,10 +22,12 @@ O GitHub Pages publica o `main` sozinho em https://hmlopenc.github.io/olharpar-l
 ## Verificar antes de dizer "pronto"
 - `node --test`.
 - Numa pasta fora do repositório, `npm pack three@0.186.1 && tar xzf three-0.186.1.tgz`; depois, no repositório, `THREE_DIR=<essa pasta>/package/build python3 tests/smoke.py <pasta de saída>`. O CDN fica fora do alcance da nuvem, então o smoke serve o three.js local. O Python do sistema não traz o Playwright: use um venv com `playwright==1.63.0` (casa com o Chromium de `/opt/pw-browsers`), numpy e pillow.
+- Se mudou voz, som ou o tempo das lentes: `THREE_DIR=... python3 tests/fala.py <pasta com os 7 vídeos e a introdução em tamanho reduzido>` grava o que o app toca e confere cada palavra das 8 falas (faster-whisper; `HF_HUB_DISABLE_XET=1` na nuvem). O Henrique pediu checar o áudio antes de cada publicação.
 - Se mudou mídia: as verificações embutidas de `bake.py` e `video.py` passam, e a folha de contato foi olhada.
 - Depois do merge: o site serve o arquivo novo (mesmo tamanho; um pedido com `Range` responde 206).
 
 ## Não repetir
+- Relato do celular que não bate com o site: confira antes a linha "Versão de …" da tela inicial. O Chrome reabre a aba com a página que guardou (31/12/2026).
 - Vídeo do app em cor 4:4:4: o Chromium do smoke toca, o S23 não. Filtros do ffmpeg como o `xfade` trocam o formato sem avisar: todo comando que grava em `media/` fixa `-pix_fmt yuv420p`, e o smoke confere os arquivos.
 - `video.py` sem multiprocessing: um fork depois das threads do OpenCV trava. Cuidado também com a memória: perto de 6 GB o contêiner mata o processo, por isso o script faz passadas de 3 lentes e codifica em dois estágios.
 - Render em paralelo: no contêiner de 16 GB cabem dois processos de óptica (~5 GB cada, com os codificadores); o terceiro é morto por falta de memória.
