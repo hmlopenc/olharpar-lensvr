@@ -22,11 +22,12 @@
 - `gh api repos/hmlopenc/olharpar-lensvr --jq .permissions.push` responde `true`.
 - `main` no commit deste checkpoint ou depois dele, com o `CLAUDE.md` na raiz. O último commit de código do app é `feaeca7`, de 04/11/2026.
 - O site responde 200, e a tela inicial tem o quadro "Teste do controle".
-- `media/livraria-*.mp4`: 7 arquivos HEVC 3800 × 3600, de 2 a 18 MB.
+- `media/livraria-*.mp4`: 7 arquivos HEVC Main (`yuv420p`) 3800 × 3600, de 1 a 15 MB, 9 s.
 - `media/introducao.mp4`: HEVC 2160 × 4200, 30 fps, 19 s, 7 MB, voz a -16 LUFS.
 - `node --test` 4/4, e o smoke passa.
 
 ## Em voo
+- **"O arquivo media/livraria-catarata.mp4 não carregou" (foto do Henrique, 30/12/2026 à noite, no S23):** corrigido no ar em 31/12/2026 (UTC). Os 7 vídeos em laço de 30/12 tinham saído em HEVC 4:4:4 (Rext), porque o `xfade` do `comprimir` muda o formato e o `-pix_fmt` não estava fixado. Era a única diferença de codificação para os que ele testou em 29/12 (Main, 4:2:0). Laço gerado de novo em 4:2:0, e o smoke agora recusa outro formato. **Falta ele confirmar que abre no S23.**
 - **Cenário 1, livraria:** no ar. **O Henrique testou no óculos em 29/12/2026:** "ficou bem legal, o controle funcionou bem".
 - **Introdução em vídeo (pedido do Henrique, 30/12/2026):** no ar. Depois do preparo, ele surge numa sala branca suave, dá alguns passos e fala por ~17 s, de corpo inteiro; qualquer botão pula, e ela não se repete no "Ajustar o óculos". O vídeo é do Seedance 2.5 em 4K (532 créditos; rascunho aprovado por ele: "Agora sim ficou ótimo"), montado com `sapato.py`, `introducao.py` e `voz_sala.py` (~15 min em 4K). **Aprovado por ele em 30/12/2026** ("Video aprovado"), sem dizer se foi no óculos. Conferir com ele, quando testar no S23: fluidez do 4K (2160 × 4200, HEVC), tamanho e altura dele na sala, volume da voz. Se travar, reduza `media/introducao.mp4` para 1080 de largura. Original (`introducao_video_v003_final_4k.mp4`), voz e prompts em `/Users/hmlopenc/Desktop/Apps/VR IOL/introducao/` no Mac Studio.
 - **Narração (pedido do Henrique, 29/12/2026):** no ar, com as 8 falas e o som da livraria. Os textos são dele; as vozes saíram pelo Nexus nos cards VR-02 e VR-03 (quadro `vr-iol`; 418 créditos do ElevenLabs), e o ambiente foi aprovado por ele. **Narração aprovada por ele em 30/12/2026.** Ele não disse se ouviu no óculos: o volume da voz e do ambiente ali segue sem relato. Originais em `/mnt/project-files/narracao/` e no Mac, em `/Users/hmlopenc/Desktop/Apps/VR IOL/narracao/`.
@@ -71,7 +72,7 @@ Está no `CLAUDE.md`, que vale para todo thread.
 ## Estado
 - Livraria e menu pelo controle publicados em 29/12/2026. Evidência:
   - rastreio do celular nos 300 quadros: pelo menos 597 de 600 pontos firmes, erro mediano de até 0,12 px; a tela nova foi olhada em 4 momentos do vídeo final;
-  - os 7 vídeos são HEVC (`hvc1`), 3800 × 3600, 271 quadros, 9 s em laço (desde 30/12/2026; antes, 300 quadros). Foram gerados em 4 partes e unidos: a diferença entre quadros nas emendas (até 1,2 em 255) é igual à dos quadros-chave comuns;
+  - os 7 vídeos são HEVC (`hvc1`), 3800 × 3600, Main 4:2:0, 270 quadros, 9 s em laço (gerados de novo em 31/12/2026 a partir dos de 300 quadros do commit `ea42e4f`). A volta do fim ao começo difere de 0,7 a 0,8 em 255, dentro da variação normal entre quadros vizinhos (até 0,9); sem o laço, eram 3 a 3,5;
   - a asserção do `video.py` confirma o computador e o celular sem borrão na multifocal e no olho não dominante da monovisão;
   - a bifocal entrou no mesmo dia: a asserção do `video.py` confirma nitidez total no fundo e no celular, e borrão no computador;
   - `node --test` 4/4;
