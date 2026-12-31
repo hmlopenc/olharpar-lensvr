@@ -80,6 +80,7 @@ try:
             ctrl.uncheck(f"#lentes input[value={lente}]")
         for acao, texto in (("", "toques: 0 · botão solto · joystick no centro"), ("aperta(0)", "toques: 1 · botão apertado"), ("empurra(-1)", "toques: 2 · botão solto · joystick ↑")):
             if acao:
+                ctrl.wait_for_timeout(700)  # o comando anterior já soltou: sem isso, o texto esperado mal aparece
                 ctrl.evaluate(acao)
             ctrl.wait_for_function(f"document.querySelector('#teste').textContent.includes('{texto}')", timeout=10000)
         ctrl.wait_for_timeout(1000)  # o joystick volta ao centro
