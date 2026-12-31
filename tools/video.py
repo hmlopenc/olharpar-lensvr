@@ -149,13 +149,14 @@ def recortes(img):
 def comprimir(entrada, saida, n=300):
     """HEVC final em laço: o app repete o vídeo enquanto o paciente olha, então o fim se funde no começo, sem salto.
     Os quadros 15 a 29 entram por cima dos 15 últimos, e o vídeo abre no 30: é o par em que a mão mais coincide
-    (rastreio de 29/12/2026). De 300 quadros saem 271 (9 s)."""
+    (rastreio de 29/12/2026). De 300 quadros saem 271 (9 s).
+    O pix_fmt é obrigatório: o xfade trabalha em 4:4:4, que o celular não decodifica."""
     d = 15 * 1001 / 30000
     fc = (f"[0:v]trim=start_frame=30:end_frame={n},setpts=PTS-STARTPTS,settb=1/30000[x];"
           "[1:v]trim=start_frame=15:end_frame=30,setpts=PTS-STARTPTS,settb=1/30000[y];"
           f"[x][y]xfade=duration={d}:offset={(n - 45) * 1001 / 30000}[v]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *entrada, *entrada, "-filter_complex", fc, "-map", "[v]", "-c:v", "libx265",
-                    "-preset", "fast", "-crf", "24", "-tag:v", "hvc1", "-x265-params", "log-level=error",
+                    "-preset", "fast", "-crf", "24", "-pix_fmt", "yuv420p", "-tag:v", "hvc1", "-x265-params", "log-level=error",
                     "-movflags", "+faststart", saida], check=True)
 
 

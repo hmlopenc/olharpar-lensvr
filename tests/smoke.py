@@ -12,6 +12,13 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else "."
 THREE_DIR = os.environ.get("THREE_DIR")
 FOTO = {c: os.path.join(SAIDA, f"smoke-{c}.png") for c in ("video1", "video2", "monovisao", "dominante_esq", "intro")}
+# O decodificador do celular só aceita cor 4:2:0. O Chromium do teste aceita qualquer uma, e as cópias abaixo escondem
+# o formato original: por isso ele é conferido no arquivo (em 30/12/2026, os 7 vídeos em 4:4:4 não abriram no S23).
+for nome in sorted(os.listdir(os.path.join(RAIZ, "media"))):
+    if nome.endswith(".mp4"):
+        fmt = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=profile,pix_fmt", "-of",
+                              "csv=p=0", os.path.join(RAIZ, "media", nome)], capture_output=True, text=True, check=True).stdout.strip()
+        assert fmt == "Main,yuv420p", f"{nome}: {fmt}; o celular só decodifica Main,yuv420p"
 # No SwiftShader cada quadro do vídeo em resolução cheia leva segundos: o teste usa cópias de 760 × 720 (mesmo campo).
 for lente in ("catarata", "monofocal", "perto"):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", "3", "-i", os.path.join(RAIZ, "media", f"livraria-{lente}.mp4"),
